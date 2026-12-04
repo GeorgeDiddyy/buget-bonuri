@@ -125,7 +125,7 @@ window.addEventListener("DOMContentLoaded", () => {
         if (it.y <= startY || it.y >= stopY - 22 || isSaveRow(it.y)) return;
         if (it.side === "L") {
           if (ignRe.test(it.text) || qtyLineRe.test(it.text) || catRe.test(it.text)) return;
-          const endPm = it.text.match(/^(.+?)\s+(-?\d+\.\d{2})(?:\s*[A-Z])?$/);
+          const endPm = it.text.match(/^(.+?)\s+(-?\d+\.\d{2})(?:\s*[A-Z0-9]{1,2})?$/);
           if (endPm) {
             const nm = cleanFn(endPm[1]), pr = parseFloat(endPm[2]);
             if (nm.length >= 2 && /[a-zA-ZăâîșțĂÂÎȘȚ]{2,}/.test(nm) && !isNaN(pr) && pr !== 0 && Math.abs(pr) < 5000) {
@@ -134,12 +134,17 @@ window.addEventListener("DOMContentLoaded", () => {
               return;
             }
           }
+          const soloPm = it.text.match(/^(-?\d+\.\d{2})(?:\s*[A-Z])?$/);
+          if (soloPm) {
+            const pr = parseFloat(soloPm[1]);
+            if (!isNaN(pr) && pr !== 0 && Math.abs(pr) < 5000) { rightPrices.push({ y: it.y, pr }); return; }
+          }
           const cleanName = cleanFn(it.text);
           if (cleanName.length >= 2 && /[a-zA-ZăâîșțĂÂÎȘȚ]{2,}/.test(cleanName)) {
             leftNames.push({ y: it.y, nm: cleanName, used: false });
           }
         } else if (it.side === "R") {
-          const pm = it.text.match(/(-?\d+\.\d{2})(?:\s*[A-Z])?$/);
+          const pm = it.text.match(/(-?\d+\.\d{2})(?:\s*[A-Z0-9]{1,2})?$/);
           if (pm) {
             const pr = parseFloat(pm[1]);
             if (!isNaN(pr) && pr !== 0 && Math.abs(pr) < 5000) rightPrices.push({ y: it.y, pr });
