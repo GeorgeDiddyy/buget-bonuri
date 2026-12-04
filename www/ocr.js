@@ -34,7 +34,7 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!rIn) return;
   rIn.onchange = async e => {
     const f = e.target.files?.[0]; if (!f) return;
-    const st = document.getElementById("stMsg"); st.textContent = "⏳ Se citește bonul...";
+    const st = document.getElementById("stMsg"); st.textContent = "⏳ Se scanează codul și produsele...";
     try {
       const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = ev => res(ev.target.result); fr.onerror = rej; fr.readAsDataURL(f); });
       if (!window.NativeApp?.scanReceipt) throw new Error("Scaner nativ indisponibil.");
@@ -42,16 +42,27 @@ window.addEventListener("DOMContentLoaded", () => {
       if (!txt || txt.startsWith("ERR:")) throw new Error(txt || "Nu s-a detectat text.");
 
       const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let barcodeVal = "", qrTotal = null;
+      if (lines[0]?.startsWith("BARCODE:")) {
+        barcodeVal = lines.shift().replace("BARCODE:", "").trim();
+        const seen = JSON.parse(localStorage.getItem("seen_barcodes") || "[]");
+        if (barcodeVal && seen.includes(barcodeVal) && !confirm("Atenție: Acest bon (" + barcodeVal.slice(0, 18) + ") a mai fost scanat! Îl adaugi din nou?")) {
+          st.textContent = ""; e.target.value = ""; return;
+        }
+        const qm = barcodeVal.match(/(?:tot|total|sum|val|lei|ron)[=:]\s*(\d+[.,]\d{2})/i) || barcodeVal.match(/\|(\d+[.,]\d{2})(?:\||$)/);
+        if (qm) qrTotal = parseFloat(qm[1].replace(",", "."));
+      }
+
       const stopRe = /^(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
       const ign = /tva|numerar|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|b2100|c1100/i;
       const found = [];
-      let receiptTotal = null;
+      let receiptTotal = qrTotal;
 
       for (let i = 0; i < lines.length; i++) {
         const l = lines[i];
         if (stopRe.test(l)) {
           const tm = l.match(/(\d+[.,]\d{2})/);
-          if (tm) receiptTotal = parseFloat(tm[1].replace(",", "."));
+          if (tm && !receiptTotal) receiptTotal = parseFloat(tm[1].replace(",", "."));
           break;
         }
         if (ign.test(l)) continue;
@@ -67,19 +78,29 @@ window.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      st.textContent = "";
+      st.textContent = barcodeVal ? "Cod bon: " + barcodeVal.slice(0, 24) : "";
       document.getElementById("sBox").innerHTML = "";
       if (found.length) found.forEach(x => addR(x.nm, x.pr.toFixed(2)));
+      else if (receiptTotal) addR("Bon fiscal" + (barcodeVal ? " #" + barcodeVal.slice(-6) : ""), receiptTotal.toFixed(2));
       else addR("", "");
 
-      const origUpd = window.updTot;
       window.updTot = function() {
         let t = 0;
         document.querySelectorAll(".sp").forEach(i => { const v = parseFloat(String(i.value).replace(",", ".")); if (!isNaN(v)) t += v; });
         const el = document.getElementById("sTot");
-        if (el) el.textContent = (receiptTotal ? `Bon: ${receiptTotal.toFixed(2)} LEI | ` : "") + `Detectat: ${t.toFixed(2)} LEI`;
+        if (el) el.textContent = (receiptTotal ? `Bon/QR: ${receiptTotal.toFixed(2)} LEI | ` : "") + `Detectat: ${t.toFixed(2)} LEI`;
       };
       updTot();
+
+      const origSave = window.saveScan;
+      window.saveScan = function() {
+        if (barcodeVal) {
+          const seen = JSON.parse(localStorage.getItem("seen_barcodes") || "[]");
+          if (!seen.includes(barcodeVal)) { seen.push(barcodeVal); localStorage.setItem("seen_barcodes", JSON.stringify(seen)); }
+        }
+        if (typeof origSave === "function") origSave.apply(this, arguments);
+      };
+
       document.getElementById("sMod").style.display = "block";
     } catch (err) { st.textContent = "Eroare: " + (err.message || err); }
     e.target.value = "";
