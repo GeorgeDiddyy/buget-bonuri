@@ -84,7 +84,8 @@ window.addEventListener("DOMContentLoaded", () => {
       const stopRe = /\b(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
       const qtyRe = /\d+[.,]\d+\s*(?:[a-zA-Z]{1,6}\s*)?[xX*]/i;
       const headerRe = /(?:pre[țt]\s*)?(?:lei|ron)$/i;
-      const ignRe = /tva|numerar|card|rest|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|carrefour|kaufland|lidl|mega\s*image|profi|penny|auchan|selgros|metro|cora|jumbo|romania|s\.?r\.?l|s\.?a\.?|str\.|nr\.|jud\.|mun\.|sect|bl\.|ap\.|tel|fax|www|http/i;
+      const catRe = /[a-zA-ZăâîșțĂÂÎȘȚ]{3,}\s*\/\s*[a-zA-ZăâîșțĂÂÎȘȚ]{3,}/;
+      const ignRe = /tva|numerar|card|rest|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|nonfood|altele|carrefour|kaufland|lidl|mega\s*image|profi|penny|auchan|selgros|metro|cora|jumbo|romania|s\.?r\.?l|s\.?a\.?|str\.|nr\.|jud\.|mun\.|sect|bl\.|ap\.|tel|fax|www|http/i;
 
       let startY = 0, stopY = 999999, receiptTotal = null;
       const items = [];
@@ -112,7 +113,7 @@ window.addEventListener("DOMContentLoaded", () => {
       items.forEach(it => {
         if (it.y <= startY || it.y >= stopY - 22) return;
         if (it.side === "L") {
-          if (ignRe.test(it.text) || qtyRe.test(it.text)) return;
+          if (ignRe.test(it.text) || qtyRe.test(it.text) || catRe.test(it.text)) return;
           const cleanName = it.text
             .replace(/\d+[.,]\d{2,3}\s*(?:kg|buc|g|l|ml)\b\.?/gi, "")
             .replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g, "")
@@ -139,7 +140,7 @@ window.addEventListener("DOMContentLoaded", () => {
         for (const ln of leftNames) {
           if (ln.used) continue;
           const diff = rp.y - ln.y;
-          if (diff >= -25 && diff <= 85 && Math.abs(diff) < bestDiff) {
+          if (diff >= -30 && diff <= 85 && Math.abs(diff) < bestDiff) {
             best = ln;
             bestDiff = Math.abs(diff);
           }
