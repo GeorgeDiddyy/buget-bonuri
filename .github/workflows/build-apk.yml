@@ -31,16 +31,23 @@ jobs:
                 const txt = window.NativeApp.scanReceipt(b64);
                 if (!txt || txt.startsWith("ERR:")) throw new Error(txt || "Nu s-a detectat text.");
                 const lines = txt.split(/\\r?\\n/).map(l => l.trim()).filter(Boolean);
-                const ign = /total|tva|numerar|card|rest|subtotal|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron/i;
+                const ign = /total|tva|numerar|card|rest|subtotal|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid/i;
                 const found = [];
                 for (let i = 0; i < lines.length; i++) {
-                  const l = lines[i]; if (ign.test(l)) continue;
-                  const m = l.match(/^(.+?)\\s+(\\d+[.,]\\d{2})(?:\\s*[A-Z0-9%]{1,3})?$/);
-                  if (m) {
-                    let nm = m[1].replace(/\\d+[.,]?\\d*\\s*[xX*]\\s*\\d+[.,]\\d{2}/g, "").replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\\s.-]/g, "").trim();
-                    if (nm.length < 2 && i > 0 && !ign.test(lines[i-1])) nm = lines[i-1].replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\\s.-]/g, "").trim();
-                    const pr = parseFloat(m[2].replace(",", "."));
-                    if (nm.length >= 2 && pr > 0 && pr < 5000) found.push({ nm, pr });
+                  const l = lines[i];
+                  if (ign.test(l)) continue;
+                  const pm = l.match(/(\\d+[.,]\\d{2})(?:\\s*[A-Z0-9%]{1,3})?$/);
+                  if (pm) {
+                    const pr = parseFloat(pm[1].replace(",", "."));
+                    if (isNaN(pr) || pr <= 0 || pr >= 5000) continue;
+                    let left = l.slice(0, pm.index).replace(/\\d+[.,]?\\d*\\s*(?:buc|kg|g|l|ml)?\\s*[xX*]\\s*\\d+[.,]\\d{2}/gi, "").replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\\s.-]/g, "").trim();
+                    if (left.length < 2 && i > 0) {
+                      const prev = lines[i - 1];
+                      if (!ign.test(prev) && !/\\d+[.,]\\d{2}$/.test(prev)) {
+                        left = prev.replace(/\\d+[.,]?\\d*\\s*(?:buc|kg|g|l|ml)?\\s*[xX*].*/gi, "").replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\\s.-]/g, "").trim();
+                      }
+                    }
+                    if (left.length >= 2 && !/^\\d+$/.test(left)) found.push({ nm: left, pr });
                   }
                 }
                 st.textContent = ""; document.getElementById("sBox").innerHTML = "";
@@ -54,7 +61,7 @@ jobs:
           fs.writeFileSync("www/index.html", h.replace("</body>", mlHook), "utf8");
           '
       - run: npm install && npx cap add android
-      - name: Setup MLKit OCR, Widget and Downloads
+            - name: Setup MLKit OCR, Widget and Downloads
         run: |
           echo 'dependencies { implementation "com.google.mlkit:text-recognition:16.0.1" }' >> android/app/build.gradle
           D=$(dirname $(find android/app/src/main/java -name "MainActivity.java"))
@@ -72,7 +79,7 @@ jobs:
           import com.google.mlkit.vision.common.InputImage;
           import com.google.mlkit.vision.text.*;
           import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
-          import java.io.*;import java.nio.charset.StandardCharsets;import java.util.concurrent.TimeUnit;
+          import java.io.*;import java.nio.charset.StandardCharsets;import java.util.*;import java.util.concurrent.TimeUnit;
           public class MainActivity extends BridgeActivity {
            @Override public void onCreate(Bundle b) {
             super.onCreate(b);
@@ -85,7 +92,17 @@ jobs:
                if (bmp == null) return "ERR: Imagine invalidă";
                TextRecognizer rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
                Text res = Tasks.await(rec.process(InputImage.fromBitmap(bmp, 0)), 25, TimeUnit.SECONDS);
-               return res.getText();
+               List<Text.Line> allLines = new ArrayList<>();
+               for (Text.TextBlock blk : res.getTextBlocks()) allLines.addAll(blk.getLines());
+               allLines.sort((a, z) -> Integer.compare(a.getBoundingBox().top, z.getBoundingBox().top));
+               StringBuilder sb = new StringBuilder();
+               int lastY = -999;
+               for (Text.Line ln : allLines) {
+                int y = ln.getBoundingBox().centerY();
+                if (Math.abs(y - lastY) < 18) sb.append(" ").append(ln.getText());
+                else { if (sb.length() > 0) sb.append("\n"); sb.append(ln.getText()); lastY = y; }
+               }
+               return sb.toString();
               } catch (Exception e) { return "ERR: " + e.getMessage(); }
              }
              @JavascriptInterface public void updateWidget(String bal) { getSharedPreferences("WP", Context.MODE_PRIVATE).edit().putString("b", bal).apply(); BalanceWidget.upd(MainActivity.this, bal); }
