@@ -1,4 +1,35 @@
 window.addEventListener("DOMContentLoaded", () => {
+  const attachAutoComplete = (inp) => {
+    if (!inp) return;
+    const box = document.createElement("div");
+    box.style.cssText = "display:none;background:#0f172a;border:1px solid #38bdf8;border-radius:10px;max-height:140px;overflow-y:auto;margin-top:4px;margin-bottom:6px";
+    inp.parentNode.insertBefore(box, inp.nextSibling);
+
+    const showSug = () => {
+      const q = inp.value.trim().toLowerCase();
+      if (!q || !Array.isArray(window.txs)) { box.style.display = "none"; return; }
+      const uniq = [...new Set(window.txs.map(t => t.name.trim()).filter(n => n.toLowerCase().includes(q) && n.toLowerCase() !== q))].slice(0, 8);
+      if (!uniq.length) { box.style.display = "none"; return; }
+      box.innerHTML = uniq.map(n => `<div style="padding:8px 10px;border-bottom:1px solid #1e293b;color:#38bdf8;font-size:14px">${n}</div>`).join("");
+      box.style.display = "block";
+    };
+
+    box.onclick = e => {
+      const item = e.target.closest("div");
+      if (!item || item === box) return;
+      inp.value = item.textContent;
+      box.style.display = "none";
+      inp.dispatchEvent(new Event("input"));
+    };
+
+    inp.addEventListener("input", showSug);
+    inp.addEventListener("focus", showSug);
+    document.addEventListener("click", e => { if (e.target !== inp && !box.contains(e.target)) box.style.display = "none"; });
+  };
+
+  attachAutoComplete(document.getElementById("qBox"));
+  attachAutoComplete(document.getElementById("mN"));
+
   const rIn = document.getElementById("rIn");
   if (!rIn) return;
   rIn.onchange = async e => {
@@ -9,11 +40,21 @@ window.addEventListener("DOMContentLoaded", () => {
       if (!window.NativeApp?.scanReceipt) throw new Error("Scaner nativ indisponibil.");
       const txt = window.NativeApp.scanReceipt(b64);
       if (!txt || txt.startsWith("ERR:")) throw new Error(txt || "Nu s-a detectat text.");
+
       const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const ign = /total|tva|numerar|card|rest|subtotal|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid/i;
+      const stopRe = /^(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
+      const ign = /tva|numerar|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|b2100|c1100/i;
       const found = [];
+      let receiptTotal = null;
+
       for (let i = 0; i < lines.length; i++) {
-        const l = lines[i]; if (ign.test(l)) continue;
+        const l = lines[i];
+        if (stopRe.test(l)) {
+          const tm = l.match(/(\d+[.,]\d{2})/);
+          if (tm) receiptTotal = parseFloat(tm[1].replace(",", "."));
+          break;
+        }
+        if (ign.test(l)) continue;
         const pm = l.match(/(\d+[.,]\d{2})(?:\s*[A-Z0-9%]{1,3})?$/);
         if (pm) {
           const pr = parseFloat(pm[1].replace(",", "."));
@@ -22,12 +63,24 @@ window.addEventListener("DOMContentLoaded", () => {
           if (left.length < 2 && i > 0 && !ign.test(lines[i - 1]) && !/\d+[.,]\d{2}$/.test(lines[i - 1])) {
             left = lines[i - 1].replace(/\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*].*/gi, "").replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g, "").trim();
           }
-          if (left.length >= 2 && !/^\d+$/.test(left)) found.push({ nm: left, pr });
+          if (left.length >= 2 && /[a-zA-ZăâîșțĂÂÎȘȚ]{2,}/.test(left)) found.push({ nm: left, pr });
         }
       }
-      st.textContent = ""; document.getElementById("sBox").innerHTML = "";
-      if (found.length) found.forEach(x => addR(x.nm, x.pr.toFixed(2))); else addR("", "");
-      updTot(); document.getElementById("sMod").style.display = "block";
+
+      st.textContent = "";
+      document.getElementById("sBox").innerHTML = "";
+      if (found.length) found.forEach(x => addR(x.nm, x.pr.toFixed(2)));
+      else addR("", "");
+
+      const origUpd = window.updTot;
+      window.updTot = function() {
+        let t = 0;
+        document.querySelectorAll(".sp").forEach(i => { const v = parseFloat(String(i.value).replace(",", ".")); if (!isNaN(v)) t += v; });
+        const el = document.getElementById("sTot");
+        if (el) el.textContent = (receiptTotal ? `Bon: ${receiptTotal.toFixed(2)} LEI | ` : "") + `Detectat: ${t.toFixed(2)} LEI`;
+      };
+      updTot();
+      document.getElementById("sMod").style.display = "block";
     } catch (err) { st.textContent = "Eroare: " + (err.message || err); }
     e.target.value = "";
   };
