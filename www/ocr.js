@@ -85,8 +85,8 @@ window.addEventListener("DOMContentLoaded", () => {
       if (!txt || txt.startsWith("ERR:")) throw new Error(txt || "Nu s-a detectat text.");
 
       const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const stopRe = /^(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
-      const qtyLineRe = /^\d+[.,]\d+\s*(?:buc|kg|g|l|ml)?\s*[xX*]/i;
+      const stopRe = /\b(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
+      const qtyLineRe = /\b(?:buc|kg|g|l|ml)\s*[xX*]/i;
       const ign = /tva|numerar|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid/i;
       const found = [];
       let receiptTotal = null;
