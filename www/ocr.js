@@ -109,15 +109,22 @@ window.addEventListener("DOMContentLoaded", () => {
 
       const leftNames = [];
       const rightPrices = [];
+      const cleanFn = s => s.replace(/\d+[.,]\d{2,3}\s*(?:kg|buc|g|l|ml)\b\.?/gi, "").replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g, "").trim();
 
       items.forEach(it => {
         if (it.y <= startY || it.y >= stopY - 22) return;
         if (it.side === "L") {
           if (ignRe.test(it.text) || qtyRe.test(it.text) || catRe.test(it.text)) return;
-          const cleanName = it.text
-            .replace(/\d+[.,]\d{2,3}\s*(?:kg|buc|g|l|ml)\b\.?/gi, "")
-            .replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g, "")
-            .trim();
+          const endPm = it.text.match(/^(.+?)\s+(-?\d+[.,]\d{2})(?:\s*[A-Z])?$/);
+          if (endPm) {
+            const nm = cleanFn(endPm[1]), pr = parseFloat(endPm[2].replace(",", "."));
+            if (nm.length >= 2 && /[a-zA-ZăâîșțĂÂÎȘȚ]{2,}/.test(nm) && !isNaN(pr) && pr !== 0 && Math.abs(pr) < 5000) {
+              leftNames.push({ y: it.y, nm, used: false });
+              rightPrices.push({ y: it.y, pr });
+              return;
+            }
+          }
+          const cleanName = cleanFn(it.text);
           if (cleanName.length >= 2 && /[a-zA-ZăâîșțĂÂÎȘȚ]{2,}/.test(cleanName)) {
             leftNames.push({ y: it.y, nm: cleanName, used: false });
           }
@@ -168,3 +175,4 @@ window.addEventListener("DOMContentLoaded", () => {
     e.target.value = "";
   };
 });
+      
