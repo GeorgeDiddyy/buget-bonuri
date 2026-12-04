@@ -1,5 +1,10 @@
 {
   "appId": "com.buget.bonuri",
   "appName": "Buget & Bonuri",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
 }
