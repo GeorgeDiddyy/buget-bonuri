@@ -83,8 +83,8 @@ window.addEventListener("DOMContentLoaded", () => {
       const rawLines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const stopRe = /\b(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
       const qtyRe = /\d+[.,]\d+\s*(?:[a-zA-Z]{1,6}\s*)?[xX*]/i;
-      const headerRe = /^(?:lei|ron)$/i;
-      const ignRe = /tva|numerar|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|carrefour|kaufland|lidl|mega\s*image|profi|penny|auchan|selgros|metro|cora|jumbo|romania|s\.?r\.?l|s\.?a\.?|str\.|nr\.|jud\.|mun\.|sect|bl\.|ap\.|tel|fax|www|http/i;
+      const headerRe = /(?:pre[țt]\s*)?(?:lei|ron)$/i;
+      const ignRe = /tva|numerar|card|rest|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|carrefour|kaufland|lidl|mega\s*image|profi|penny|auchan|selgros|metro|cora|jumbo|romania|s\.?r\.?l|s\.?a\.?|str\.|nr\.|jud\.|mun\.|sect|bl\.|ap\.|tel|fax|www|http/i;
 
       let startY = 0, stopY = 999999, receiptTotal = null;
       const items = [];
@@ -101,11 +101,6 @@ window.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      if (startY === 0) {
-        const firstQty = items.find(it => it.side === "L" && qtyRe.test(it.text) && it.y < stopY);
-        if (firstQty) startY = firstQty.y - 10;
-      }
-
       if (receiptTotal === null && stopY < 999999) {
         const totPrice = items.find(it => it.side === "R" && Math.abs(it.y - stopY) < 45 && /\d+[.,]\d{2}/.test(it.text));
         if (totPrice) receiptTotal = parseFloat(totPrice.text.match(/(\d+[.,]\d{2})/)[1].replace(",", "."));
@@ -115,26 +110,44 @@ window.addEventListener("DOMContentLoaded", () => {
       const rightPrices = [];
 
       items.forEach(it => {
-        if (it.y <= startY || it.y >= stopY - 25) return;
+        if (it.y <= startY || it.y >= stopY - 22) return;
         if (it.side === "L") {
           if (ignRe.test(it.text) || qtyRe.test(it.text)) return;
-          const cleanName = it.text.replace(/\b(?:buc|kg|g|l|ml)\b\.?/gi, "").replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g, "").trim();
+          const cleanName = it.text
+            .replace(/\d+[.,]\d{2,3}\s*(?:kg|buc|g|l|ml)\b\.?/gi, "")
+            .replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g, "")
+            .trim();
           if (cleanName.length >= 2 && /[a-zA-ZăâîșțĂÂÎȘȚ]{2,}/.test(cleanName)) {
-            leftNames.push({ y: it.y, nm: cleanName });
+            leftNames.push({ y: it.y, nm: cleanName, used: false });
           }
         } else if (it.side === "R") {
-          const pm = it.text.match(/(\d+[.,]\d{2})/);
+          const pm = it.text.match(/(-?\d+[.,]\d{2})/);
           if (pm) {
             const pr = parseFloat(pm[1].replace(",", "."));
-            if (!isNaN(pr) && pr > 0 && pr < 5000) rightPrices.push({ y: it.y, pr });
+            if (!isNaN(pr) && pr !== 0 && Math.abs(pr) < 5000) rightPrices.push({ y: it.y, pr });
           }
         }
       });
 
       const found = [];
-      const count = Math.min(leftNames.length, rightPrices.length);
-      for (let i = 0; i < count; i++) {
-        found.push({ nm: leftNames[i].nm, pr: rightPrices[i].pr });
+      for (const rp of rightPrices) {
+        if (rp.pr < 0) {
+          if (found.length > 0) found[found.length - 1].pr = Math.max(0.01, +(found[found.length - 1].pr + rp.pr).toFixed(2));
+          continue;
+        }
+        let best = null, bestDiff = 9999;
+        for (const ln of leftNames) {
+          if (ln.used) continue;
+          const diff = rp.y - ln.y;
+          if (diff >= -25 && diff <= 85 && Math.abs(diff) < bestDiff) {
+            best = ln;
+            bestDiff = Math.abs(diff);
+          }
+        }
+        if (best) {
+          best.used = true;
+          found.push({ nm: best.nm, pr: rp.pr });
+        }
       }
 
       st.textContent = "";
