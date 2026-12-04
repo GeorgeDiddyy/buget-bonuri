@@ -82,10 +82,10 @@ window.addEventListener("DOMContentLoaded", () => {
 
       const rawLines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const stopRe = /\b(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
-      const qtyRe = /\d+[.,]\d+\s*(?:[a-zA-Z]{1,6}\s*)?[xX*]/i;
+      const qtyLineRe = /^\d+[.,]\d+\s*(?:[a-zA-Z]{1,6}\s*)?[xX*]/i;
       const headerRe = /(?:pre[țt]\s*)?(?:lei|ron)$/i;
       const catRe = /[a-zA-ZăâîșțĂÂÎȘȚ]{3,}\s*\/\s*[a-zA-ZăâîșțĂÂÎȘȚ]{3,}/;
-      const ignRe = /tva|numerar|card|rest|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|nonfood|altele|carrefour|kaufland|lidl|mega\s*image|profi|penny|auchan|selgros|metro|cora|jumbo|romania|s\.?r\.?l|s\.?a\.?|str\.|nr\.|jud\.|mun\.|sect|bl\.|ap\.|tel|fax|www|http/i;
+      const ignRe = /economisi|tva|numerar|card\s*xtra|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|cod|art|plata|banca|pos|auth|tid|mid|dulciuri|nonfood|altele|carrefour|kaufland|lidl|mega\s*image|profi|penny|auchan|selgros|metro|cora|jumbo|romania|s\.?r\.?l|s\.?a\.?|str\.|nr\.|jud\.|mun\.|sect|bl\.|ap\.|tel|fax|www|http/i;
 
       let startY = 0, stopY = 999999, receiptTotal = null;
       const items = [];
@@ -107,14 +107,23 @@ window.addEventListener("DOMContentLoaded", () => {
         if (totPrice) receiptTotal = parseFloat(totPrice.text.match(/(\d+[.,]\d{2})/)[1].replace(",", "."));
       }
 
+      const saveYs = items.filter(it => /economisi/i.test(it.text)).map(it => it.y);
+      const isSaveRow = y => saveYs.some(sy => Math.abs(sy - y) < 25);
+
       const leftNames = [];
       const rightPrices = [];
-      const cleanFn = s => s.replace(/\d+[.,]\d{2,3}\s*(?:kg|buc|g|l|ml)\b\.?/gi, "").replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g, "").trim();
+      const cleanFn = s => s
+        .replace(/\d+[.,]\d{2,3}\s*(?:kg|buc|g|l|ml)\b\.?/gi, "")
+        .replace(/\b\d+\s*\*\s*\d+[.,]\d{2}\b/g, "")
+        .replace(/\b(?:buc|kg|g|l|ml)\b\.?/gi, "")
+        .replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.%-]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
 
       items.forEach(it => {
-        if (it.y <= startY || it.y >= stopY - 22) return;
+        if (it.y <= startY || it.y >= stopY - 22 || isSaveRow(it.y)) return;
         if (it.side === "L") {
-          if (ignRe.test(it.text) || qtyRe.test(it.text) || catRe.test(it.text)) return;
+          if (ignRe.test(it.text) || qtyLineRe.test(it.text) || catRe.test(it.text)) return;
           const endPm = it.text.match(/^(.+?)\s+(-?\d+[.,]\d{2})(?:\s*[A-Z])?$/);
           if (endPm) {
             const nm = cleanFn(endPm[1]), pr = parseFloat(endPm[2].replace(",", "."));
@@ -129,7 +138,7 @@ window.addEventListener("DOMContentLoaded", () => {
             leftNames.push({ y: it.y, nm: cleanName, used: false });
           }
         } else if (it.side === "R") {
-          const pm = it.text.match(/(-?\d+[.,]\d{2})/);
+          const pm = it.text.match(/(-?\d+[.,]\d{2})(?:\s*[A-Z])?$/);
           if (pm) {
             const pr = parseFloat(pm[1].replace(",", "."));
             if (!isNaN(pr) && pr !== 0 && Math.abs(pr) < 5000) rightPrices.push({ y: it.y, pr });
@@ -175,4 +184,3 @@ window.addEventListener("DOMContentLoaded", () => {
     e.target.value = "";
   };
 });
-      
