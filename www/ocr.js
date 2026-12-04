@@ -83,20 +83,27 @@ window.addEventListener("DOMContentLoaded", () => {
       const rawLines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const stopRe = /\b(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
       const qtyRe = /\b(?:buc|kg|g|l|ml)\s*[xX*]|\d+[.,]\d+\s*[xX*]/i;
-      const ignRe = /tva|numerar|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|sc\s|srl|sa\b|str\.|nr\.|jud\.|mun\./i;
+      const headerRe = /^(?:lei|ron)$/i;
+      const ignRe = /tva|numerar|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|carrefour|kaufland|lidl|mega\s*image|profi|penny|auchan|selgros|metro|cora|romania|s\.?r\.?l|s\.?a\.?|str\.|nr\.|jud\.|mun\.|sect|bl\.|ap\.|tel|fax|www|http/i;
 
-      let stopY = 999999, receiptTotal = null;
+      let startY = 0, stopY = 999999, receiptTotal = null;
       const items = [];
       for (const rl of rawLines) {
         const m = rl.match(/^([LR]):(\d+):(.*)$/);
         if (!m) continue;
         const side = m[1], y = parseInt(m[2], 10), text = m[3].trim();
         items.push({ side, y, text });
+        if (side === "R" && headerRe.test(text) && startY === 0) startY = y;
         if (stopRe.test(text) && y < stopY) {
           stopY = y;
           const tm = text.match(/(\d+[.,]\d{2})/);
           if (tm) receiptTotal = parseFloat(tm[1].replace(",", "."));
         }
+      }
+
+      if (startY === 0) {
+        const firstQty = items.find(it => it.side === "L" && qtyRe.test(it.text) && it.y < stopY);
+        if (firstQty) startY = firstQty.y - 10;
       }
 
       if (receiptTotal === null && stopY < 999999) {
@@ -108,7 +115,7 @@ window.addEventListener("DOMContentLoaded", () => {
       const rightPrices = [];
 
       items.forEach(it => {
-        if (it.y >= stopY - 8) return;
+        if (it.y <= startY || it.y >= stopY - 8) return;
         if (it.side === "L") {
           if (ignRe.test(it.text) || qtyRe.test(it.text)) return;
           const cleanName = it.text.replace(/\b(?:buc|kg|g|l|ml)\b\.?/gi, "").replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g, "").trim();
