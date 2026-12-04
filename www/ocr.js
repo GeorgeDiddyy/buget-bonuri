@@ -54,7 +54,7 @@ window.addEventListener("DOMContentLoaded", () => {
       }
 
       const stopRe = /^(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
-      const ign = /tva|numerar|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|b2100|c1100/i;
+      const ign = /tva|numerar|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron|cod|art|plata|banca|pos|auth|tid|mid|b2100|c1100|(?:buc|kg|g|l|ml)\s*[xX*]/i;
       const found = [];
       let receiptTotal = qrTotal;
 
