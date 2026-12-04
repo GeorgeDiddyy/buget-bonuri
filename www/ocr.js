@@ -82,7 +82,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
       const rawLines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const stopRe = /\b(?:total|subtotal|suma\s+de\s+plata|de\s+plata)\b/i;
-      const qtyLineRe = /^\d+[.,]\d+\s*(?:[a-zA-Z]{1,6}\s*)?[xX*]/i;
+      const qtyLineRe = /^\d+[.,\s]*\d+\s*(?:[a-zA-Z]{1,6}\s*)?[xX*]/i;
       const headerRe = /(?:pre[țt]\s*)?(?:lei|ron)$/i;
       const catRe = /[a-zA-ZăâîșțĂÂÎȘȚ]{3,}\s*\/\s*[a-zA-ZăâîșțĂÂÎȘȚ]{3,}/;
       const ignRe = /economisi|tva|numerar|card\s*xtra|card|rest|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|cod|art|plata|banca|pos|auth|tid|mid|dulciuri|nonfood|altele|carrefour|kaufland|lidl|mega\s*image|profi|penny|auchan|selgros|metro|cora|jumbo|romania|s\.?r\.?l|s\.?a\.?|str\.|nr\.|jud\.|mun\.|sect|bl\.|ap\.|tel|fax|www|http/i;
@@ -92,19 +92,19 @@ window.addEventListener("DOMContentLoaded", () => {
       for (const rl of rawLines) {
         const m = rl.match(/^([LR]):(\d+):(.*)$/);
         if (!m) continue;
-        const side = m[1], y = parseInt(m[2], 10), text = m[3].trim();
+        const side = m[1], y = parseInt(m[2], 10), text = m[3].replace(/(\d)\s*[.,]\s*(\d)/g, "$1.$2").trim();
         items.push({ side, y, text });
         if (side === "R" && headerRe.test(text) && startY === 0) startY = y;
         if (stopRe.test(text) && y < stopY) {
           stopY = y;
-          const tm = text.match(/(\d+[.,]\d{2})/);
-          if (tm) receiptTotal = parseFloat(tm[1].replace(",", "."));
+          const tm = text.match(/(\d+\.\d{2})/);
+          if (tm) receiptTotal = parseFloat(tm[1]);
         }
       }
 
       if (receiptTotal === null && stopY < 999999) {
-        const totPrice = items.find(it => it.side === "R" && Math.abs(it.y - stopY) < 45 && /\d+[.,]\d{2}/.test(it.text));
-        if (totPrice) receiptTotal = parseFloat(totPrice.text.match(/(\d+[.,]\d{2})/)[1].replace(",", "."));
+        const totPrice = items.find(it => it.side === "R" && Math.abs(it.y - stopY) < 45 && /\d+\.\d{2}/.test(it.text));
+        if (totPrice) receiptTotal = parseFloat(totPrice.text.match(/(\d+\.\d{2})/)[1]);
       }
 
       const saveYs = items.filter(it => /economisi/i.test(it.text)).map(it => it.y);
@@ -113,10 +113,11 @@ window.addEventListener("DOMContentLoaded", () => {
       const leftNames = [];
       const rightPrices = [];
       const cleanFn = s => s
-        .replace(/\d+[.,]\d{2,3}\s*(?:kg|buc|g|l|ml)\b\.?/gi, "")
-        .replace(/\b\d+\s*\*\s*\d+[.,]\d{2}\b/g, "")
+        .replace(/\d+[.,\s]*\d{2,3}\s*(?:kg|buc|g|l|ml)?\b\.?/gi, "")
+        .replace(/\b\d+\s*\*\s*\d+\.\d{2}\b/g, "")
         .replace(/\b(?:buc|kg|g|l|ml)\b\.?/gi, "")
         .replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.%-]/g, "")
+        .replace(/\s+\d+(?:\s+\d+)?$/, "")
         .replace(/\s+/g, " ")
         .trim();
 
@@ -124,9 +125,9 @@ window.addEventListener("DOMContentLoaded", () => {
         if (it.y <= startY || it.y >= stopY - 22 || isSaveRow(it.y)) return;
         if (it.side === "L") {
           if (ignRe.test(it.text) || qtyLineRe.test(it.text) || catRe.test(it.text)) return;
-          const endPm = it.text.match(/^(.+?)\s+(-?\d+[.,]\d{2})(?:\s*[A-Z])?$/);
+          const endPm = it.text.match(/^(.+?)\s+(-?\d+\.\d{2})(?:\s*[A-Z])?$/);
           if (endPm) {
-            const nm = cleanFn(endPm[1]), pr = parseFloat(endPm[2].replace(",", "."));
+            const nm = cleanFn(endPm[1]), pr = parseFloat(endPm[2]);
             if (nm.length >= 2 && /[a-zA-ZăâîșțĂÂÎȘȚ]{2,}/.test(nm) && !isNaN(pr) && pr !== 0 && Math.abs(pr) < 5000) {
               leftNames.push({ y: it.y, nm, used: false });
               rightPrices.push({ y: it.y, pr });
@@ -138,9 +139,9 @@ window.addEventListener("DOMContentLoaded", () => {
             leftNames.push({ y: it.y, nm: cleanName, used: false });
           }
         } else if (it.side === "R") {
-          const pm = it.text.match(/(-?\d+[.,]\d{2})(?:\s*[A-Z])?$/);
+          const pm = it.text.match(/(-?\d+\.\d{2})(?:\s*[A-Z])?$/);
           if (pm) {
-            const pr = parseFloat(pm[1].replace(",", "."));
+            const pr = parseFloat(pm[1]);
             if (!isNaN(pr) && pr !== 0 && Math.abs(pr) < 5000) rightPrices.push({ y: it.y, pr });
           }
         }
