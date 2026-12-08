@@ -182,8 +182,8 @@ function fillCatSelect(){
 const localDateStr=(dt=new Date())=>{const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,'0'),d=String(dt.getDate()).padStart(2,'0');return `${y}-${m}-${d}`;};
 const guessCat=n=>{
   const s=n.toLowerCase();
-  if(CATS.includes('Mâncare')&&/lapte|paine|pâine|carne|pui|porc|oua|ouă|branza|brânză|cascaval|cașcaval|apa|apă|suc|bere|vin|cafea|zahar|zahăr|ulei|faina|făină|fructe|legume|rosii|roșii|cartofi|banane|mere|iaurt|salam|sunca|șuncă|ciocolata|biscuiti|kaufland|lidl|carrefour|mega|profi|penny|auchan|restaurant|pizza|shaorma|meniu/.test(s))return 'Mâncare';
-  if(CATS.includes('Facturi & Casă')&&/curent|enel|ppc|electrica|gaz|engie|e-on|apa|nova|digi|rds|orange|vodafone|telekom|internet|chirie|intretinere|întreținere|gunoi|dedeman|hornbach|brico|detergent|sapun|săpun|hartie|hârtie/.test(s))return 'Facturi & Casă';
+  if(CATS.includes('Mâncare')&&/lapte|paine|pâine|carne|pui|pulpe|piept|porc|vita|vită|oua|ouă|branza|brânză|cascaval|cașcaval|apa|apă|suc|bere|vin|cafea|zahar|zahăr|ulei|faina|făină|fructe|legume|rosii|roșii|cartofi|morcov|kaki|portocal|ghimbir|banane|mere|pere|iaurt|salam|sunca|șuncă|ciocolata|biscuiti|kaufland|lidl|carrefour|mega|profi|penny|auchan|restaurant|pizza|shaorma|meniu/.test(s))return 'Mâncare';
+  if(CATS.includes('Facturi & Casă')&&/curent|enel|ppc|electrica|gaz|engie|e-on|apa|nova|digi|rds|orange|vodafone|telekom|internet|chirie|intretinere|întreținere|gunoi|dedeman|hornbach|brico|detergent|sapun|săpun|hartie|hârtie|punga|pungă/.test(s))return 'Facturi & Casă';
   if(CATS.includes('Transport & Auto')&&/motorina|motorină|benzina|benzină|petrom|omv|rompetrol|mol|lukoil|socar|uber|bolt|bilet|autobuz|tren|cfr|parcare|rovinieta|rovinietă|rca|service|anvelope|spalatorie/.test(s))return 'Transport & Auto';
   if(CATS.includes('Sănătate')&&/farmacie|catena|sensiblu|dr max|help net|medicament|nurofen|paracetamol|antibiotic|vitamina|analize|dentist|stomatolog|consultatie|doctor|spital/.test(s))return 'Sănătate';
   return CATS.includes('Altele')?'Altele':(CATS[0]||'Altele');
@@ -354,123 +354,11 @@ function saveCfg(){
   if(k)localStorage.setItem('buget_ocr_key',k);else localStorage.removeItem('buget_ocr_key');
   closeM('cfgMod');alert('Cheia OCR a fost salvată!');
 }
+
 function draw(){
   const now=new Date(),dS=localDateStr(now),mS=dS.slice(0,7),yS=dS.slice(0,4);
   let b=0,d=0,m=0,y=0;
   txs.forEach(t=>{
     const tLoc=localDateStr(new Date(t.date));
     if(t.type==='income')b+=t.amount;
-    else{b-=t.amount;if(tLoc===dS)d+=t.amount;if(tLoc.startsWith(mS))m+=t.amount;if(tLoc.startsWith(yS))y+=t.amount;}
-  });
-  const bTxt=b.toFixed(2)+' LEI';
-  document.getElementById('bal').textContent=bTxt;document.getElementById('bal').style.color=b>=0?'#38bdf8':'#f87171';
-  document.getElementById('sD').textContent=d.toFixed(2)+' LEI';document.getElementById('sM').textContent=m.toFixed(2)+' LEI';document.getElementById('sY').textContent=y.toFixed(2)+' LEI';
-
-  const limWrap=document.getElementById('limWrap');
-  if(monthlyLimit>0){
-    limWrap.style.display='block';
-    const pct=Math.min(100,Math.round((m/monthlyLimit)*100));
-    const realPct=Math.round((m/monthlyLimit)*100);
-    document.getElementById('limLbl').textContent=`Buget lunar (${realPct}%)`;
-    document.getElementById('limVal').textContent=`${m.toFixed(0)} / ${monthlyLimit.toFixed(0)} LEI`;
-    const bar=document.getElementById('limBar');
-    bar.style.width=pct+'%';
-    bar.style.background=realPct>=100?'#ef4444':(realPct>=80?'#f59e0b':'#10b981');
-  }else{
-    limWrap.style.display='none';
-  }
-
-  if(window.NativeApp?.updateWidget)window.NativeApp.updateWidget(bTxt);
-  const q=document.getElementById('qBox').value.trim().toLowerCase();
-  const f=q?txs.filter(t=>t.name.toLowerCase().includes(q)||(t.cat||'').toLowerCase().includes(q)||localDateStr(new Date(t.date)).includes(q)):txs;
-  document.getElementById('list').innerHTML=f.slice(0,200).map(t=>{
-    const dt=new Date(t.date),df=String(dt.getDate()).padStart(2,'0')+'.'+String(dt.getMonth()+1).padStart(2,'0')+'.'+dt.getFullYear();
-    const catTag=t.type==='expense'?`<span class="badge">${t.cat||guessCat(t.name)}</span>`:'';
-    return `<div class="it"><div><b>${t.name}</b>${catTag}<br><small style="color:#94a3b8">${df}</small></div><div style="display:flex;align-items:center;gap:6px"><span style="font-weight:700;color:${t.type==='income'?'#34d399':'#f87171'}">${t.type==='income'?'+':'-'}${t.amount.toFixed(2)}</span><button class="ibtn" onclick="openM('',${t.id})">✎</button><button class="del" onclick="delT(${t.id})">✕</button></div></div>`;
-  }).join('')||'<div style="text-align:center;color:#64748b;padding:20px">Nicio înregistrare</div>';
-}
-
-function detectReceiptDate(txt){
-  const m=txt.match(/\b(0[1-9]|[12]\d|3[01])[.\/-](0[1-9]|1[0-2])[.\/-](20\d{2})\b/);
-  if(m)return `${m[3]}-${m[2]}-${m[1]}`;
-  return localDateStr();
-}
-
-async function processReceipt(e){
-  const f=e.target.files?.[0];if(!f)return;const st=document.getElementById('stMsg');st.textContent='⏳ Se citește bonul...';
-  try{
-    const img=new Image();img.src=await new Promise(r=>{const fr=new FileReader();fr.onload=ev=>r(ev.target.result);fr.readAsDataURL(f);});await new Promise(r=>img.onload=r);
-    const sc=img.width>1000?1000/img.width:1,c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    const apiKey=localStorage.getItem('buget_ocr_key')||'helloworld';
-    const body=new URLSearchParams();body.append('base64Image',c.toDataURL('image/jpeg',0.7));body.append('language','auto');body.append('isTable','true');body.append('OCREngine','2');
-    const url='https://api.'+'ocr.space/parse/image';
-    const resp=await fetch(url,{method:'POST',headers:{'apikey':apiKey,'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
-    const res=await resp.json();
-    const txt=res?.ParsedResults?.[0]?.ParsedText||'';if(!txt)throw new Error(res?.ErrorMessage?.[0]||'Nu s-a detectat text pe bon.');
-    document.getElementById('sDate').value=detectReceiptDate(txt);
-    const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-    const ign=/total|tva|numerar|card|rest|subtotal|sub-total|reducere|discount|bon\s*fiscal|cif|cui|casa|ora|data|multumim|va mai|plata|achitat|lei\b|ron\b|banca|pos\b|tid|mid|autorizare/i,found=[];
-    for(let i=0;i<lines.length;i++){
-      const l=lines[i];if(ign.test(l))continue;
-      const m=l.match(/^(.+?)\s+(-?\d+[.,]\d{2})(?:\s*(?:LEI|RON|[A-Z0-9%]{1,3}))?$/i);
-      if(m){
-        let nm=m[1].replace(/\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d{2}/gi,'').replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
-        if(nm.length<2&&i>0&&!ign.test(lines[i-1]))nm=lines[i-1].replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
-        const pr=parseFloat(m[2].replace(',','.'));
-        if(nm.length>=2&&pr>0&&pr<5000)found.push({nm,pr});
-      }
-    }
-    st.textContent='';document.getElementById('sBox').innerHTML='';if(found.length)found.forEach(x=>addR(x.nm,x.pr.toFixed(2),guessCat(x.nm)));else addR('','',CATS[0]||'Altele');updTot();document.getElementById('sMod').style.display='block';
-  }catch(err){st.textContent='Eroare: '+(err.message||err);}e.target.value='';
-}
-document.getElementById('rCam').onchange=processReceipt;
-document.getElementById('rGal').onchange=processReceipt;
-  function addR(n,p,cat){
-  const selCat=cat||CATS[0]||'Altele';
-  const d=document.createElement('div');d.className='srow';
-  const opts=CATS.map(c=>`<option value="${c.replace(/"/g,'&quot;')}" ${c===selCat?'selected':''}>${c}</option>`).join('');
-  d.innerHTML=`<input class="sn" placeholder="Produs" value="${n.replace(/"/g,'&quot;')}"><select class="sc">${opts}</select><input class="sp" type="number" step="0.01" placeholder="Preț" value="${p}" oninput="updTot()"><button class="del" onclick="this.parentElement.remove();updTot()">✕</button>`;
-  document.getElementById('sBox').appendChild(d);
-}
-function updTot(){let t=0;document.querySelectorAll('.sp').forEach(i=>{const v=parseFloat(i.value);if(!isNaN(v))t+=v;});document.getElementById('sTot').textContent='Total: '+t.toFixed(2)+' LEI';}
-function saveScan(){
-  const dVal=document.getElementById('sDate').value;
-  const isoDate=dVal?new Date(dVal+'T12:00:00').toISOString():new Date().toISOString();
-  let ok=0;
-  document.querySelectorAll('.srow').forEach((r,i)=>{const n=r.querySelector('.sn').value.trim(),p=parseFloat(r.querySelector('.sp').value),c=r.querySelector('.sc').value;if(n&&!isNaN(p)&&p>0){txs.unshift({id:Date.now()+i+Math.random(),type:'expense',name:n,amount:p,cat:c,date:isoDate});ok++;}});
-  if(!ok)return alert('Niciun produs valid!');closeM('sMod');save();
-}
-
-async function expBk(){
-  const d=new Date(),fn='backup_buget_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()+'.txt';
-  const dt=JSON.stringify({txs,cats:CATS,recs,monthlyLimit},null,2);
-  if(window.NativeApp&&window.NativeApp.saveToDownloads){alert(window.NativeApp.saveToDownloads(fn,dt));return;}
-  if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem){
-    try{
-      await window.Capacitor.Plugins.Filesystem.writeFile({path:fn,data:dt,directory:'DOCUMENTS',encoding:'utf8'});
-      alert(`✅ Backup salvat în Documents:\n${fn}`);return;
-    }catch(e){}
-  }
-  if(navigator.share){
-    try{
-      const file=new File([dt],fn,{type:'text/plain'});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:fn,files:[file]});return;}
-      await navigator.share({title:fn,text:dt});return;
-    }catch(e){}
-  }
-  try{
-    await navigator.clipboard.writeText(dt);
-    alert('📋 Backup-ul a fost copiat în Clipboard! Lipește-l în Notes sau Fișiere.');
-  }catch(e){
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dt],{type:'text/plain'}));a.download=fn;a.click();
-  }
-}
-
-document.getElementById('iFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(Array.isArray(p)){txs=p;save();alert('Restaurat ('+txs.length+')!');}else if(p&&Array.isArray(p.txs)){txs=p.txs;if(Array.isArray(p.cats)&&p.cats.length){CATS=p.cats;saveCats();}if(Array.isArray(p.recs)){recs=p.recs;saveRecs();}if(typeof p.monthlyLimit==='number'){monthlyLimit=p.monthlyLimit;localStorage.setItem('buget_limit',String(monthlyLimit));}save();alert('Restaurat ('+txs.length+')!');}}catch(er){alert('Fișier invalid!');}};r.readAsText(f,'UTF-8');e.target.value='';};
-
-fillCatSelect();
-draw();
-</script>
-</body>
-</html>
-
+    else{b-=t.amount;if(tLoc===dS)d+=t.amount;if(tLoc
