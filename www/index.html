@@ -182,7 +182,7 @@ function fillCatSelect(){
 const localDateStr=(dt=new Date())=>{const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,'0'),d=String(dt.getDate()).padStart(2,'0');return `${y}-${m}-${d}`;};
 const guessCat=n=>{
   const s=n.toLowerCase();
-  if(CATS.includes('Mâncare')&&/lapte|paine|pâine|carne|pui|pulpe|piept|porc|vita|vită|oua|ouă|branza|brânză|cascaval|cașcaval|apa|apă|suc|bere|vin|cafea|zahar|zahăr|ulei|faina|făină|fructe|legume|rosii|roșii|cartofi|morcov|kaki|portocal|ghimbir|banane|mere|pere|iaurt|salam|sunca|șuncă|ciocolata|biscuiti|kaufland|lidl|carrefour|mega|profi|penny|auchan|restaurant|pizza|shaorma|meniu/.test(s))return 'Mâncare';
+  if(CATS.includes('Mâncare')&&/lapte|paine|pâine|carne|pui|pulpe|piept|porc|vita|vită|oua|ouă|branza|brânză|cascaval|cașcaval|apa|apă|suc|bere|vin|cafea|zahar|zahăr|ulei|faina|făină|fructe|legume|rosii|roșii|cartofi|morcov|kaki|portocal|lamai|lămâi|ghimbir|banane|mere|pere|iaurt|salam|sunca|șuncă|ciocolata|biscuiti|kaufland|lidl|carrefour|mega|profi|penny|auchan|restaurant|pizza|shaorma|meniu/.test(s))return 'Mâncare';
   if(CATS.includes('Facturi & Casă')&&/curent|enel|ppc|electrica|gaz|engie|e-on|apa|nova|digi|rds|orange|vodafone|telekom|internet|chirie|intretinere|întreținere|gunoi|dedeman|hornbach|brico|detergent|sapun|săpun|hartie|hârtie|punga|pungă/.test(s))return 'Facturi & Casă';
   if(CATS.includes('Transport & Auto')&&/motorina|motorină|benzina|benzină|petrom|omv|rompetrol|mol|lukoil|socar|uber|bolt|bilet|autobuz|tren|cfr|parcare|rovinieta|rovinietă|rca|service|anvelope|spalatorie/.test(s))return 'Transport & Auto';
   if(CATS.includes('Sănătate')&&/farmacie|catena|sensiblu|dr max|help net|medicament|nurofen|paracetamol|antibiotic|vitamina|analize|dentist|stomatolog|consultatie|doctor|spital/.test(s))return 'Sănătate';
@@ -410,28 +410,39 @@ async function processReceipt(e){
     document.getElementById('sDate').value=detectReceiptDate(txt);
     const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
     const stopRe=/^total\b|\btotal\s+lei\b|\btotal\s+ron\b|plata\s+card|numerar\b|rest\b|tva\s*%/i;
-    const ign=/subtotal|sub-total|bon\s*fiscal|cif|cui|casa|ora|data|multumim|va mai|achitat|banca|pos\b|tid|mid|autorizare|pret\s*ron|fructe\s*\/|carne\s*\/|nonfood/i;
+    const ign=/subtotal|sub-total|bon\s*fiscal|cif|cui|casa|ora|data|multumim|va mai|achitat|banca|pos\b|tid|mid|autorizare|pret\s*ron|fructe\s*\/|carne\s*\/|nonfood|^lei$/i;
+    const isQtyLine=s=>/^\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]?\d*$/i.test(s);
     const found=[];
     for(let i=0;i<lines.length;i++){
       const l=lines[i];
       if(stopRe.test(l))break;
       if(ign.test(l))continue;
-      const m=l.match(/^(.+?)\s+(-?\d+[.,]\d{2})(?:\s*(?:LEI|RON|[A-Z0-9%]{1,3}))?$/i);
+      const m=l.match(/^(.+?)\s+(-?\d+[.,]\d{2})(-)?(?:\s*(?:LEI|RON|[A-Z0-9%]{1,3}))?$/i);
       if(m){
-        const pr=parseFloat(m[2].replace(',','.'));
-        let rawLeft=m[1].trim();
+        let pr=parseFloat(m[2].replace(',','.'));
+        if(m[3]==='-' || /discount|reducere|promotie|promoție/i.test(m[1]) || (i>0 && /discount|reducere|promotie|promoție/i.test(lines[i-1]))) pr=-Math.abs(pr);
         if(pr<0 && found.length>0){
           found[found.length-1].pr=Math.max(0,+(found[found.length-1].pr+pr).toFixed(2));
           continue;
         }
-        let nm=rawLeft.replace(/^\d+[.,]\d+\s*(?:buc|kg|g|l|ml)\b/gi,'').replace(/\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d{2}/gi,'').replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
-        if((nm.length<2||/^\d+$/.test(nm))&&i>0&&!ign.test(lines[i-1]))nm=lines[i-1].replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
-        if(nm.length>=2&&pr>0&&pr<5000)found.push({nm,pr});
+        let rawLeft=m[1].trim();
+        let nm='';
+        if(!isQtyLine(rawLeft)){
+          nm=rawLeft.replace(/^\d+[.,]\d+\s*(?:buc|kg|g|l|ml)\b/gi,'').replace(/\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d{2}/gi,'').replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
+        }
+        if((nm.length<3 || /^\d+$/.test(nm)) && i+1<lines.length && !stopRe.test(lines[i+1]) && !ign.test(lines[i+1]) && !/\d+[.,]\d{2}/.test(lines[i+1])){
+          nm=lines[i+1].replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
+          i++;
+        } else if((nm.length<3 || /^\d+$/.test(nm)) && i>0 && !ign.test(lines[i-1]) && !isQtyLine(lines[i-1]) && !/\d+[.,]\d{2}/.test(lines[i-1])){
+          nm=lines[i-1].replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
+        }
+        if(nm.length>=2 && pr>0 && pr<5000)found.push({nm,pr});
       }
     }
     st.textContent='';document.getElementById('sBox').innerHTML='';if(found.length)found.forEach(x=>addR(x.nm,x.pr.toFixed(2),guessCat(x.nm)));else addR('','',CATS[0]||'Altele');updTot();document.getElementById('sMod').style.display='block';
   }catch(err){st.textContent='Eroare: '+(err.message||err);}e.target.value='';
 }
+  
 document.getElementById('rCam').onchange=processReceipt;
 document.getElementById('rGal').onchange=processReceipt;
 function addR(n,p,cat){
