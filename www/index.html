@@ -402,7 +402,7 @@ async function callOcrApi(dataUrl, apiKey, engine, lang){
   body.append('base64Image',dataUrl);
   body.append('language',lang);
   body.append('isTable','true');
-  body.append('scale','true');
+  
   body.append('OCREngine',engine);
   const url='https://api.'+'ocr.space/parse/image';
   const resp=await fetch(url,{method:'POST',headers:{'apikey':apiKey,'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
