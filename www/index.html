@@ -16,7 +16,8 @@ body{margin:0;background:#0f172a;color:#f8fafc;padding:46px 12px 40px}
 .st b{font-size:14px;color:#f87171}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 button{border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:700;color:#fff;cursor:pointer}
-.scan{width:100%;background:linear-gradient(135deg,#2563eb,#7c3aed);font-size:16px;padding:14px;margin-bottom:10px}
+.scan-cam{background:linear-gradient(135deg,#2563eb,#7c3aed);font-size:15px;padding:13px}
+.scan-gal{background:linear-gradient(135deg,#0284c7,#2563eb);font-size:15px;padding:13px}
 .sw{position:relative;margin-bottom:8px}
 input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:15px}
 .sw input{padding-right:36px}
@@ -31,6 +32,7 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
 .srow input,.srow select{padding:8px 6px;font-size:13px}
 .bar-bg{background:#0f172a;height:8px;border-radius:99px;overflow:hidden;margin-top:4px}
 .bar-fill{background:#38bdf8;height:100%;border-radius:99px}
+.cat-edit-row{display:flex;justify-content:space-between;align-items:center;padding:8px;background:#0f172a;border-radius:10px;margin-bottom:6px;border:1px solid #334155}
 </style>
 </head>
 <body>
@@ -56,8 +58,12 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
   <button style="background:#ef4444" onclick="openM('expense')">- Cheltuială</button>
 </div>
 
-<button class="scan" onclick="document.getElementById('rIn').click()">📷 Scanează Bonul</button>
-<input type="file" id="rIn" accept="image/*" capture="environment" style="display:none">
+<div class="row" style="margin-bottom:10px">
+  <button class="scan-cam" onclick="document.getElementById('rCam').click()">📷 Fă Poză</button>
+  <button class="scan-gal" onclick="document.getElementById('rGal').click()">🖼️ Din Galerie</button>
+</div>
+<input type="file" id="rCam" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="rGal" accept="image/*" style="display:none">
 <div id="stMsg" style="text-align:center;color:#38bdf8;font-size:13px;margin-bottom:8px"></div>
 
 <div class="card">
@@ -77,13 +83,7 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
   <h3 id="mTit" style="margin-top:0">Adaugă</h3>
   <input id="mN" placeholder="Denumire (ex: Salariu, Lapte)" style="margin-bottom:8px" oninput="autoCatInput()">
   <input id="mP" type="number" step="0.01" placeholder="Sumă (LEI)" style="margin-bottom:8px">
-  <select id="mC" style="margin-bottom:8px">
-    <option value="Mâncare">🛒 Mâncare</option>
-    <option value="Facturi & Casă">🏠 Facturi & Casă</option>
-    <option value="Transport & Auto">⛽ Transport & Auto</option>
-    <option value="Sănătate">💊 Sănătate</option>
-    <option value="Altele">📦 Altele</option>
-  </select>
+  <select id="mC" style="margin-bottom:8px"></select>
   <input id="mD" type="date" style="margin-bottom:12px">
   <div class="row">
     <button style="background:#10b981" onclick="saveM()">Salvează</button>
@@ -94,7 +94,7 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
 <div id="sMod" class="mod"><div class="mbox">
   <h3 style="margin-top:0">Produse pe bon</h3>
   <div id="sBox" style="max-height:50vh;overflow-y:auto;margin-bottom:10px"></div>
-  <button style="background:#334155;width:100%;margin-bottom:10px;padding:8px;font-size:13px" onclick="addR('','','Mâncare')">+ Adaugă rând</button>
+  <button style="background:#334155;width:100%;margin-bottom:10px;padding:8px;font-size:13px" onclick="addR('','',CATS[0]||'Altele')">+ Adaugă rând</button>
   <div style="text-align:right;font-weight:bold;margin-bottom:10px;color:#38bdf8" id="sTot">Total: 0.00 LEI</div>
   <div class="row">
     <button style="background:#ef4444" onclick="saveScan()">Scade din Sold</button>
@@ -105,6 +105,12 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
 <div id="cMod" class="mod"><div class="mbox">
   <h3 style="margin-top:0">Cheltuieli Luna Curentă</h3>
   <div id="cBox" style="margin-bottom:14px"></div>
+  <h4 style="margin:12px 0 8px;border-top:1px solid #334155;padding-top:12px">Administrează Categorii</h4>
+  <div style="display:flex;gap:6px;margin-bottom:10px">
+    <input id="newCatIn" placeholder="Categorie nouă (ex: Haine)" style="padding:9px;font-size:14px">
+    <button style="background:#10b981;padding:9px 14px;font-size:14px;white-space:nowrap" onclick="addCat()">+ Adaugă</button>
+  </div>
+  <div id="catManageList" style="max-height:28vh;overflow-y:auto;margin-bottom:12px"></div>
   <button style="background:#475569;width:100%" onclick="closeM('cMod')">Închide</button>
 </div></div>
 
@@ -119,17 +125,25 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
 </div></div>
 
 <script>
-const CATS=['Mâncare','Facturi & Casă','Transport & Auto','Sănătate','Altele'];
+const DEFAULT_CATS=['Mâncare','Facturi & Casă','Transport & Auto','Sănătate','Altele'];
+let CATS=JSON.parse(localStorage.getItem('buget_cats')||'null')||[...DEFAULT_CATS];
 let txs=JSON.parse(localStorage.getItem('buget_v1')||'[]'),mTp='expense',editId=null;
+
+const saveCats=()=>{localStorage.setItem('buget_cats',JSON.stringify(CATS));fillCatSelect();};
+function fillCatSelect(selVal=''){
+  const el=document.getElementById('mC');if(!el)return;
+  el.innerHTML=CATS.map(c=>`<option value="${c.replace(/"/g,'&quot;')}">${c}</option>`).join('');
+  if(selVal && CATS.includes(selVal))el.value=selVal;
+}
 
 const localDateStr=(dt=new Date())=>{const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,'0'),d=String(dt.getDate()).padStart(2,'0');return `${y}-${m}-${d}`;};
 const guessCat=n=>{
   const s=n.toLowerCase();
-  if(/lapte|paine|pâine|carne|pui|porc|oua|ouă|branza|brânză|cascaval|cașcaval|apa|apă|suc|bere|vin|cafea|zahar|zahăr|ulei|faina|făină|fructe|legume|rosii|roșii|cartofi|banane|mere|iaurt|salam|sunca|șuncă|ciocolata|biscuiti|kaufland|lidl|carrefour|mega|profi|penny|auchan|restaurant|pizza|shaorma|meniu/.test(s))return 'Mâncare';
-  if(/curent|enel|ppc|electrica|gaz|engie|e-on|apa|nova|digi|rds|orange|vodafone|telekom|internet|chirie|intretinere|întreținere|gunoi|dedeman|hornbach|brico|detergent|sapun|săpun|hartie|hârtie/.test(s))return 'Facturi & Casă';
-  if(/motorina|motorină|benzina|benzină|petrom|omv|rompetrol|mol|lukoil|socar|uber|bolt|bilet|autobuz|tren|cfr|parcare|rovinieta|rovinietă|rca|service|anvelope|spalatorie/.test(s))return 'Transport & Auto';
-  if(/farmacie|catena|sensiblu|dr max|help net|medicament|nurofen|paracetamol|antibiotic|vitamina|analize|dentist|stomatolog|consultatie|doctor|spital/.test(s))return 'Sănătate';
-  return 'Altele';
+  if(CATS.includes('Mâncare')&&/lapte|paine|pâine|carne|pui|porc|oua|ouă|branza|brânză|cascaval|cașcaval|apa|apă|suc|bere|vin|cafea|zahar|zahăr|ulei|faina|făină|fructe|legume|rosii|roșii|cartofi|banane|mere|iaurt|salam|sunca|șuncă|ciocolata|biscuiti|kaufland|lidl|carrefour|mega|profi|penny|auchan|restaurant|pizza|shaorma|meniu/.test(s))return 'Mâncare';
+  if(CATS.includes('Facturi & Casă')&&/curent|enel|ppc|electrica|gaz|engie|e-on|apa|nova|digi|rds|orange|vodafone|telekom|internet|chirie|intretinere|întreținere|gunoi|dedeman|hornbach|brico|detergent|sapun|săpun|hartie|hârtie/.test(s))return 'Facturi & Casă';
+  if(CATS.includes('Transport & Auto')&&/motorina|motorină|benzina|benzină|petrom|omv|rompetrol|mol|lukoil|socar|uber|bolt|bilet|autobuz|tren|cfr|parcare|rovinieta|rovinietă|rca|service|anvelope|spalatorie/.test(s))return 'Transport & Auto';
+  if(CATS.includes('Sănătate')&&/farmacie|catena|sensiblu|dr max|help net|medicament|nurofen|paracetamol|antibiotic|vitamina|analize|dentist|stomatolog|consultatie|doctor|spital/.test(s))return 'Sănătate';
+  return CATS.includes('Altele')?'Altele':(CATS[0]||'Altele');
 };
 
 const save=()=>{localStorage.setItem('buget_v1',JSON.stringify(txs));draw();};
@@ -137,6 +151,7 @@ const closeM=id=>document.getElementById(id).style.display='none';
 
 function openM(t,id=null){
   editId=id;
+  fillCatSelect();
   if(id!==null){
     const item=txs.find(x=>x.id===id);
     if(!item)return;
@@ -144,14 +159,16 @@ function openM(t,id=null){
     document.getElementById('mTit').textContent='Editează înregistrarea';
     document.getElementById('mN').value=item.name;
     document.getElementById('mP').value=item.amount;
-    document.getElementById('mC').value=item.cat||guessCat(item.name);
+    const cVal=item.cat||guessCat(item.name);
+    if(mTp==='expense'&&!CATS.includes(cVal)){CATS.push(cVal);saveCats();}
+    document.getElementById('mC').value=cVal;
     document.getElementById('mD').value=localDateStr(new Date(item.date));
   }else{
     mTp=t;
     document.getElementById('mTit').textContent=t==='income'?'+ Venit':'- Cheltuială';
     document.getElementById('mN').value='';
     document.getElementById('mP').value='';
-    document.getElementById('mC').value=t==='income'?'Altele':'Mâncare';
+    document.getElementById('mC').value=CATS[0]||'Altele';
     document.getElementById('mD').value=localDateStr();
   }
   document.getElementById('mC').style.display=mTp==='income'?'none':'block';
@@ -178,13 +195,41 @@ function saveM(){
 }
 const delT=id=>{if(confirm('Ștergi înregistrarea?')){txs=txs.filter(t=>t.id!==id);save();}};
 
+function addCat(){
+  const inp=document.getElementById('newCatIn'),val=inp.value.trim();
+  if(!val)return;
+  if(CATS.some(c=>c.toLowerCase()===val.toLowerCase()))return alert('Categoria există deja!');
+  CATS.push(val);saveCats();inp.value='';openCatStats();
+}
+
+function editCat(idx){
+  const oldName=CATS[idx];if(!oldName)return;
+  const newName=prompt('Redenumește categoria:',oldName);
+  if(!newName||!newName.trim()||newName.trim()===oldName)return;
+  const clean=newName.trim();
+  if(CATS.some((c,i)=>i!==idx&&c.toLowerCase()===clean.toLowerCase()))return alert('Există deja o categorie cu acest nume!');
+  CATS[idx]=clean;saveCats();
+  txs.forEach(t=>{if(t.cat===oldName)t.cat=clean;});
+  save();openCatStats();
+}
+
+function delCat(idx){
+  if(CATS.length<=1)return alert('Trebuie să rămână cel puțin o categorie!');
+  const oldName=CATS[idx];
+  if(!confirm(`Ștergi categoria "${oldName}"? Cheltuielile din ea vor fi mutate la "${CATS[idx===0?1:0]}".`))return;
+  const fallback=CATS[idx===0?1:0];
+  CATS.splice(idx,1);saveCats();
+  txs.forEach(t=>{if(t.cat===oldName)t.cat=fallback;});
+  save();openCatStats();
+}
+
 function openCatStats(){
   const mS=localDateStr().slice(0,7);
   const totals={};CATS.forEach(c=>totals[c]=0);
   let sumAll=0;
   txs.forEach(t=>{
     if(t.type==='expense'&&localDateStr(new Date(t.date)).startsWith(mS)){
-      const c=t.cat||guessCat(t.name);
+      const c=t.cat&&CATS.includes(t.cat)?t.cat:guessCat(t.name);
       totals[c]=(totals[c]||0)+t.amount;
       sumAll+=t.amount;
     }
@@ -193,6 +238,15 @@ function openCatStats(){
     const val=totals[c]||0,pct=sumAll>0?Math.round((val/sumAll)*100):0;
     return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${c}</span><b>${val.toFixed(2)} LEI (${pct}%)</b></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
   }).join('')+`<div style="border-top:1px solid #334155;padding-top:8px;text-align:right;font-weight:800;color:#f87171">Total lună: ${sumAll.toFixed(2)} LEI</div>`;
+
+  document.getElementById('catManageList').innerHTML=CATS.map((c,i)=>`
+    <div class="cat-edit-row">
+      <span style="font-size:14px;font-weight:600">${c}</span>
+      <div style="display:flex;gap:6px">
+        <button class="ibtn" onclick="editCat(${i})">✎</button>
+        <button class="del" onclick="delCat(${i})">✕</button>
+      </div>
+    </div>`).join('');
   document.getElementById('cMod').style.display='block';
 }
 
@@ -227,7 +281,7 @@ function draw(){
   }).join('')||'<div style="text-align:center;color:#64748b;padding:20px">Nicio înregistrare</div>';
 }
 
-document.getElementById('rIn').onchange=async e=>{
+async function processReceipt(e){
   const f=e.target.files?.[0];if(!f)return;const st=document.getElementById('stMsg');st.textContent='⏳ Se citește bonul...';
   try{
     const img=new Image();img.src=await new Promise(r=>{const fr=new FileReader();fr.onload=ev=>r(ev.target.result);fr.readAsDataURL(f);});await new Promise(r=>img.onload=r);
@@ -239,22 +293,26 @@ document.getElementById('rIn').onchange=async e=>{
     const txt=res?.ParsedResults?.[0]?.ParsedText||'';if(!txt)throw new Error(res?.ErrorMessage?.[0]||'Nu s-a detectat text pe bon.');
     const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean),ign=/total|tva|numerar|card|rest|subtotal|reducere|discount|bon|fiscal|cif|cui|casa|ora|data|multumim|va mai|lei|ron/i,found=[];
     for(let i=0;i<lines.length;i++){const l=lines[i];if(ign.test(l))continue;const m=l.match(/^(.+?)\s+(\d+[.,]\d{2})(?:\s*[A-Z0-9%]{1,3})?$/);if(m){let nm=m[1].replace(/\d+[.,]?\d*\s*[xX*]\s*\d+[.,]\d{2}/g,'').replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();if(nm.length<2&&i>0&&!ign.test(lines[i-1]))nm=lines[i-1].replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();const pr=parseFloat(m[2].replace(',','.'));if(nm.length>=2&&pr>0&&pr<5000)found.push({nm,pr});}}
-    st.textContent='';document.getElementById('sBox').innerHTML='';if(found.length)found.forEach(x=>addR(x.nm,x.pr.toFixed(2),guessCat(x.nm)));else addR('','','Mâncare');updTot();document.getElementById('sMod').style.display='block';
+    st.textContent='';document.getElementById('sBox').innerHTML='';if(found.length)found.forEach(x=>addR(x.nm,x.pr.toFixed(2),guessCat(x.nm)));else addR('','',CATS[0]||'Altele');updTot();document.getElementById('sMod').style.display='block';
   }catch(err){st.textContent='Eroare: '+(err.message||err);}e.target.value='';
-};
+}
+document.getElementById('rCam').onchange=processReceipt;
+document.getElementById('rGal').onchange=processReceipt;
 
-function addR(n,p,cat='Mâncare'){
+function addR(n,p,cat){
+  const selCat=cat||CATS[0]||'Altele';
   const d=document.createElement('div');d.className='srow';
-  const opts=CATS.map(c=>`<option value="${c}" ${c===cat?'selected':''}>${c.split(' ')[0]}</option>`).join('');
+  const opts=CATS.map(c=>`<option value="${c.replace(/"/g,'&quot;')}" ${c===selCat?'selected':''}>${c}</option>`).join('');
   d.innerHTML=`<input class="sn" placeholder="Produs" value="${n.replace(/"/g,'&quot;')}"><select class="sc">${opts}</select><input class="sp" type="number" step="0.01" placeholder="Preț" value="${p}" oninput="updTot()"><button class="del" onclick="this.parentElement.remove();updTot()">✕</button>`;
   document.getElementById('sBox').appendChild(d);
 }
 function updTot(){let t=0;document.querySelectorAll('.sp').forEach(i=>{const v=parseFloat(i.value);if(!isNaN(v))t+=v;});document.getElementById('sTot').textContent='Total: '+t.toFixed(2)+' LEI';}
 function saveScan(){const now=new Date().toISOString();let ok=0;document.querySelectorAll('.srow').forEach((r,i)=>{const n=r.querySelector('.sn').value.trim(),p=parseFloat(r.querySelector('.sp').value),c=r.querySelector('.sc').value;if(n&&!isNaN(p)&&p>0){txs.unshift({id:Date.now()+i+Math.random(),type:'expense',name:n,amount:p,cat:c,date:now});ok++;}});if(!ok)return alert('Niciun produs valid!');closeM('sMod');save();}
 
-function expBk(){const d=new Date(),fn='backup_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()+'.txt',dt=JSON.stringify(txs,null,2);if(window.NativeApp)alert(window.NativeApp.saveToDownloads(fn,dt));else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dt],{type:'text/plain'}));a.download=fn;a.click();}}
-document.getElementById('iFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(Array.isArray(p)){txs=p;save();alert('Restaurat ('+txs.length+')!');}}catch(er){alert('Fișier invalid!');}};r.readAsText(f,'UTF-8');e.target.value='';};
+function expBk(){const d=new Date(),fn='backup_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()+'.txt',dt=JSON.stringify({txs,cats:CATS},null,2);if(window.NativeApp)alert(window.NativeApp.saveToDownloads(fn,dt));else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dt],{type:'text/plain'}));a.download=fn;a.click();}}
+document.getElementById('iFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(Array.isArray(p)){txs=p;save();alert('Restaurat ('+txs.length+')!');}else if(p&&Array.isArray(p.txs)){txs=p.txs;if(Array.isArray(p.cats)&&p.cats.length){CATS=p.cats;saveCats();}save();alert('Restaurat ('+txs.length+')!');}}catch(er){alert('Fișier invalid!');}};r.readAsText(f,'UTF-8');e.target.value='';};
 
+fillCatSelect();
 draw();
 </script>
 </body>
