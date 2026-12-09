@@ -5,7 +5,8 @@ echo 'dependencies { implementation "com.google.mlkit:text-recognition:16.0.1" }
 D=$(dirname $(find android/app/src/main/java -name "MainActivity.java"))
 P=$(head -n 1 "$D/MainActivity.java")
 mkdir -p android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/res/drawable
-NS="http://android.com""/apk/res/android"
+NS="http://schemas.""https://android.com"
+
 printf '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="%s"><solid android:color="#1E293B"/><corners android:radius="18dp"/><stroke android:width="2dp" android:color="#38BDF8"/></shape>' "$NS" > android/app/src/main/res/drawable/w_bg.xml
 printf '<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout xmlns:android="%s" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:gravity="center" android:orientation="vertical" android:padding="10dp"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SOLD DISPONIBIL" android:textColor="#94A3B8" android:textSize="11sp" android:textStyle="bold" android:singleLine="true"/><TextView android:id="@+id/w_bal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="0.00 LEI" android:textColor="#38BDF8" android:textSize="22sp" android:textStyle="bold" android:singleLine="true"/></LinearLayout>' "$NS" > android/app/src/main/res/layout/widget_bal.xml
 printf '<?xml version="1.0" encoding="utf-8"?>\n<appwidget-provider xmlns:android="%s" android:initialLayout="@layout/widget_bal" android:minWidth="250dp" android:minHeight="60dp" android:minResizeWidth="140dp" android:minResizeHeight="40dp" android:targetCellWidth="4" android:targetCellHeight="1" android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000" android:widgetCategory="home_screen"/>' "$NS" > android/app/src/main/res/xml/widget_bal_info.xml
