@@ -572,4 +572,15 @@ function expBk(){
 function expCsv(){
   const f=getFilteredTxs();if(!f.length)return alert('Nimic de exportat!');
   const d=new Date(),fn='raport_buget_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()+'.csv';
-  const rows=['Data,Tip,Produs,Categorie,Magazin,Suma (LEI)',...f.map(t=>`${localDateStr(new Date(t.date))},${t.type==='income'?'Venit':'Cheltuiala'},"${(t.name||'').replace(/"/g,'""')}","${(t.cat||
+  const rows=['Data,Tip,Produs,Categorie,Magazin,Suma (LEI)',...f.map(t=>`${localDateStr(new Date(t.date))},${t.type==='income'?'Venit':'Cheltuiala'},"${(t.name||'').replace(/"/g,'""')}","${(t.cat||'').replace(/"/g,'""')}","${(t.store||'').replace(/"/g,'""')}",${t.type==='income'?t.amount.toFixed(2):(-t.amount).toFixed(2)}`)];
+  saveUniversalFile(fn,'\uFEFF'+rows.join('\n'),'Raport Excel CSV');
+}
+
+document.getElementById('iFile').onchange=e=>{const f=e.target.files?e.target.files.item(0):null;if(!f)return;const r=new FileReader();r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(Array.isArray(p)){txs=p;save();alert('Restaurat ('+txs.length+')!');}else if(p&&Array.isArray(p.txs)){txs=p.txs;if(Array.isArray(p.cats)&&p.cats.length){CATS=p.cats;saveCats();}if(Array.isArray(p.recs)){recs=p.recs;saveRecs();}if(typeof p.monthlyLimit==='number'){monthlyLimit=p.monthlyLimit;localStorage.setItem('buget_limit',String(monthlyLimit));}save();alert('Restaurat ('+txs.length+')!');}}catch(er){alert('Fișier invalid!');}};r.readAsText(f,'UTF-8');e.target.value='';};
+
+fillCatSelect();
+draw();
+</script>
+</body>
+</html>
+
