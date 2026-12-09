@@ -507,12 +507,12 @@ async function processReceipt(e){
     const stopRe=/^total\b|\btotal\s+lei\b|\btotal\s+ron\b|plata\s+card|numerar\b|rest\b|tva\s*%/i;
     const ign=/subtotal|sub-total|bon\s*fiscal|cif|cui|casa|ora|data|multumim|va mai|achitat|banca|pos\b|tid|mid|autorizare|pret\s*ron|fructe\s*\/|carne\s*\/|nonfood|^lei$/i;
     const isQtyLine=s=>/^\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d*$/i.test(s);
-    let receiptTotal=null;const found=[];
+     let receiptTotal=null;const found=[];
     for(let i=0;i<lines.length;i++){
       const l=lines.at(i);
       if(stopRe.test(l)){const tm=l.match(/(\d+[.,]\d{2})/)||(lines.at(i+1)&&lines.at(i+1).match(/(\d+[.,]\d{2})/));if(tm)receiptTotal=parseFloat(tm.at(1).replace(',','.'));break;}
       if(ign.test(l))continue;
-      const m=l.match(/^(.+?)\s+(-?\d+[.,]\d{2})(-)?(?:\s*(?:LEI|RON|[A-Z0-9%]{1,3}))?$/i);
+      const m=l.match(/^(.+?)\s+(-?\d+[.,]\d{2})(-)?(?:\s*[A-Z0-9%]{0,4})?$/i);
       if(m){
         let pr=parseFloat(m.at(2).replace(',','.'));
         if(m.at(3)==='-'||/discount|reducere|promotie|promoție/i.test(m.at(1))||(i>0&&/discount|reducere|promotie|promoție/i.test(lines.at(i-1))))pr=-Math.abs(pr);
@@ -522,8 +522,19 @@ async function processReceipt(e){
         if((nm.length<3||/^\d+$/.test(nm))&&i+1<lines.length&&!stopRe.test(lines.at(i+1))&&!ign.test(lines.at(i+1))&&!/\d+[.,]\d{2}/.test(lines.at(i+1))){nm=lines.at(i+1).replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();i++;}
         else if((nm.length<3||/^\d+$/.test(nm))&&i>0&&!ign.test(lines.at(i-1))&&!isQtyLine(lines.at(i-1))&&!/\d+[.,]\d{2}/.test(lines.at(i-1))){nm=lines.at(i-1).replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();}
         if(nm.length>=2&&pr>0&&pr<5000)found.push({nm,pr,cat:guessCat(nm)});
+        continue;
       }
-    }
+      if(!/\d+[.,]\d{2}/.test(l)&&!isQtyLine(l)&&i+1<lines.length&&!stopRe.test(lines.at(i+1))){
+        const nextM=lines.at(i+1).match(/^(-?\d+[.,]\d{2})(-)?(?:\s*[A-Z0-9%]{0,4})?$/i);
+        if(nextM){
+          const pr=parseFloat(nextM.at(1).replace(',','.'));
+          const nm=l.replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
+          if(nm.length>=2&&pr>0&&pr<5000){found.push({nm,pr,cat:guessCat(nm)});i++;}
+        }
+      }
+  }
+    
+    
     st.textContent='';document.getElementById('sBox').innerHTML='';
     if(found.length)found.forEach(x=>addR(x.nm,x.pr.toFixed(2),x.cat));else addR('','',CATS.at(0)||'Altele');
     updTot();if(receiptTotal!==null)document.getElementById('sTot').textContent+=` (Pe bon: ${receiptTotal.toFixed(2)} LEI)`;
