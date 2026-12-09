@@ -499,7 +499,7 @@ async function processReceipt(e){
     const dataUrl=c.toDataURL('image/jpeg',0.72);
     const apiKey=localStorage.getItem('buget_ocr_key')||'helloworld';
     let out=await callOcrApi(dataUrl,apiKey,'2','auto');
-    if(!out.txt){st.textContent='⏳ Reîncercare motor 1...';out=await callOcrApi(dataUrl,apiKey,'1','ron');}
+    if(!out.txt){st.textContent='⏳ Reîncercare motor 1...';out=await callOcrApi(dataUrl,apiKey,'1','eng');}
     const txt=out.txt;if(!txt)throw new Error(out.err||'Nu s-a detectat text pe bon.');
     document.getElementById('sDate').value=detectReceiptDate(txt);
     document.getElementById('sStore').value=detectReceiptStore(txt);
