@@ -320,4 +320,256 @@ function getFilteredTxs(){
       if(c!==cf)return false;
     }
     if(q){
-      const match=t.name.toLowerCase().includes(q)||(t.cat||'')
+      const match=t.name.toLowerCase().includes(q)||(t.cat||'').toLowerCase().includes(q)||(t.store||'').toLowerCase().includes(q)||tLoc.includes(q);
+      if(!match)return false;
+    }
+    return true;
+  });
+
+  if(sortBy==='high')res=[...res].sort((a,b)=>b.amount-a.amount);
+  else if(sortBy==='low')res=[...res].sort((a,b)=>a.amount-b.amount);
+  return res;
+}
+
+function openHistoryModal(){
+  renderHistory();
+  document.getElementById('histMod').style.display='block';
+}
+function setHistMode(m){
+  histMode=m;
+  document.getElementById('btnModeM').style.background=m==='month'?'#0284c7':'#334155';
+  document.getElementById('btnModeY').style.background=m==='year'?'#0284c7':'#334155';
+  renderHistory();
+}
+function togglePerBody(id){
+  const el=document.getElementById(id);
+  if(el)el.style.display=el.style.display==='block'?'none':'block';
+}
+function renderHistory(){
+  const showExp=document.getElementById('chkExp').checked;
+  const showInc=document.getElementById('chkInc').checked;
+  const box=document.getElementById('histBox');
+  if(!showExp&&!showInc){box.innerHTML='<div style="text-align:center;color:#94a3b8;padding:20px">Bifează cel puțin Cheltuieli sau Venituri.</div>';return;}
+
+  const RO_MONTHS=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+  const groups={};
+  txs.forEach(t=>{
+    if(t.type==='expense'&&!showExp)return;
+    if(t.type==='income'&&!showInc)return;
+    const tLoc=localDateStr(new Date(t.date));
+    const key=histMode==='month'?tLoc.slice(0,7):tLoc.slice(0,4);
+    if(!groups[key])groups[key]={exp:0,inc:0,items:[]};
+    if(t.type==='income')groups[key].inc+=t.amount;else groups[key].exp+=t.amount;
+    groups[key].items.push(t);
+  });
+
+  const keys=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+  if(!keys.length){box.innerHTML='<div style="text-align:center;color:#64748b;padding:20px">Nicio înregistrare pentru selecția aleasă.</div>';return;}
+
+  box.innerHTML=keys.map((k,idx)=>{
+    const g=groups[k];
+    let title=k;
+    if(histMode==='month'){const [yy,mm]=k.split('-');title=`${RO_MONTHS[parseInt(mm,10)-1]||mm} ${yy}`;}
+    const sums=[];
+    if(showInc)sums.push(`<span style="color:#34d399;font-weight:700">+${g.inc.toFixed(2)}</span>`);
+    if(showExp)sums.push(`<span style="color:#f87171;font-weight:700">-${g.exp.toFixed(2)}</span>`);
+    const catTotals={};
+    g.items.filter(x=>x.type==='expense').forEach(x=>{const c=x.cat||guessCat(x.name);catTotals[c]=(catTotals[c]||0)+x.amount;});
+    const catSummary=showExp?Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<span class="badge" style="margin:2px">${c}: ${v.toFixed(2)}</span>`).join(''):'';
+    const itemsHtml=g.items.map(t=>{
+      const dt=new Date(t.date),df=String(dt.getDate()).padStart(2,'0')+'.'+String(dt.getMonth()+1).padStart(2,'0');
+      return `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1e293b;font-size:12px"><span>${df} • <b>${t.name}</b>${t.store?` <small style="color:#93c5fd">(${t.store})</small>`:''}</span><b style="color:${t.type==='income'?'#34d399':'#f87171'}">${t.type==='income'?'+':'-'}${t.amount.toFixed(2)}</b></div>`;
+    }).join('');
+
+    return `<div class="per-card">
+      <div class="per-head" onclick="togglePerBody('pb_${idx}')">
+        <div><b>${title}</b> <small style="color:#94a3b8">(${g.items.length})</small></div>
+        <div style="display:flex;gap:8px;align-items:center;font-size:13px">${sums.join(' ')} <span style="color:#64748b">▼</span></div>
+      </div>
+      <div id="pb_${idx}" class="per-body">
+        ${catSummary?`<div style="margin-bottom:8px">${catSummary}</div>`:''}
+        <div style="max-height:240px;overflow-y:auto">${itemsHtml}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function saveLimit(){
+  const v=parseFloat(document.getElementById('limitIn').value);
+  monthlyLimit=(!isNaN(v)&&v>0)?v:0;
+  localStorage.setItem('buget_limit',String(monthlyLimit));draw();
+  alert(monthlyLimit>0?`Limită lunară setată: ${monthlyLimit.toFixed(2)} LEI`:'Limita lunară a fost dezactivată.');
+}
+function openRecModal(){fillCatSelect();document.getElementById('recName').value='';document.getElementById('recPrice').value='';renderRecList();document.getElementById('recMod').style.display='block';}
+function addRecTemplate(){
+  const n=document.getElementById('recName').value.trim(),p=parseFloat(document.getElementById('recPrice').value),c=document.getElementById('recCat').value;
+  if(!n||isNaN(p)||p<=0)return alert('Completează denumirea și suma!');
+  recs.push({id:Date.now()+Math.random(),name:n,amount:p,cat:c});saveRecs();
+  document.getElementById('recName').value='';document.getElementById('recPrice').value='';renderRecList();
+}
+function applyRec(idx){
+  const r=recs[idx];if(!r)return;
+  txs.unshift({id:Date.now()+Math.random(),type:'expense',name:r.name,amount:r.amount,cat:r.cat,date:new Date().toISOString()});
+  save();alert(`✅ Adăugat: ${r.name} (-${r.amount.toFixed(2)} LEI)`);
+}
+function delRec(idx){if(confirm('Ștergi acest șablon recurent?')){recs.splice(idx,1);saveRecs();renderRecList();}}
+function renderRecList(){
+  const box=document.getElementById('recList');
+  if(!recs.length){box.innerHTML='<div style="text-align:center;color:#64748b;padding:12px;font-size:13px">Nicio cheltuială recurentă salvată.</div>';return;}
+  box.innerHTML=recs.map((r,i)=>`<div class="cat-edit-row"><div><b>${r.name}</b> <span class="badge">${r.cat}</span><br><small style="color:#f87171">${r.amount.toFixed(2)} LEI</small></div><div style="display:flex;gap:6px"><button style="background:#ef4444;padding:6px 10px;font-size:12px;border-radius:8px" onclick="applyRec(${i})">+ Adaugă</button><button class="del" onclick="delRec(${i})">✕</button></div></div>`).join('');
+}
+function addCat(){const inp=document.getElementById('newCatIn'),val=inp.value.trim();if(!val)return;if(CATS.some(c=>c.toLowerCase()===val.toLowerCase()))return alert('Categoria există deja!');CATS.push(val);saveCats();inp.value='';renderCatStats();}
+function editCat(idx){const oldName=CATS[idx];if(!oldName)return;const newName=prompt('Redenumește categoria:',oldName);if(!newName||!newName.trim()||newName.trim()===oldName)return;const clean=newName.trim();if(CATS.some((c,i)=>i!==idx&&c.toLowerCase()===clean.toLowerCase()))return alert('Există deja o categorie cu acest nume!');CATS[idx]=clean;saveCats();txs.forEach(t=>{if(t.cat===oldName)t.cat=clean;});save();renderCatStats();}
+function delCat(idx){if(CATS.length<=1)return alert('Trebuie să rămână cel puțin o categorie!');const oldName=CATS[idx];if(!confirm(`Ștergi categoria "${oldName}"?`))return;const fallback=CATS[idx===0?1:0];CATS.splice(idx,1);saveCats();txs.forEach(t=>{if(t.cat===oldName)t.cat=fallback;});save();renderCatStats();}
+function openCatStats(){document.getElementById('statMonthIn').value=localDateStr().slice(0,7);document.getElementById('limitIn').value=monthlyLimit>0?monthlyLimit:'';renderCatStats();document.getElementById('cMod').style.display='block';}
+function renderCatStats(){
+  const mS=document.getElementById('statMonthIn').value||localDateStr().slice(0,7);
+  const totals={};CATS.forEach(c=>totals[c]=0);let sumExp=0,sumInc=0;
+  txs.forEach(t=>{if(localDateStr(new Date(t.date)).startsWith(mS)){if(t.type==='income')sumInc+=t.amount;else{const c=t.cat&&CATS.includes(t.cat)?t.cat:guessCat(t.name);totals[c]=(totals[c]||0)+t.amount;sumExp+=t.amount;}}});
+  document.getElementById('cBox').innerHTML=CATS.map(c=>{const val=totals[c]||0,pct=sumExp>0?Math.round((val/sumExp)*100):0;return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${c}</span><b>${val.toFixed(2)} LEI (${pct}%)</b></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;}).join('')+`<div style="border-top:1px solid #334155;padding-top:8px;display:flex;justify-content:space-between;font-size:13px"><span style="color:#34d399">Venituri: +${sumInc.toFixed(2)}</span><b style="color:#f87171">Cheltuieli: -${sumExp.toFixed(2)} LEI</b></div>`;
+  document.getElementById('catManageList').innerHTML=CATS.map((c,i)=>`<div class="cat-edit-row"><span style="font-size:14px;font-weight:600">${c}</span><div style="display:flex;gap:6px"><button class="ibtn" onclick="editCat(${i})">✎</button><button class="del" onclick="delCat(${i})">✕</button></div></div>`).join('');
+}
+function openCfg(){document.getElementById('ocrKeyIn').value=localStorage.getItem('buget_ocr_key')||'';document.getElementById('cfgMod').style.display='block';}
+function saveCfg(){const k=document.getElementById('ocrKeyIn').value.trim();if(k)localStorage.setItem('buget_ocr_key',k);else localStorage.removeItem('buget_ocr_key');closeM('cfgMod');alert('Cheia OCR a fost salvată!');}
+
+function draw(){
+  const now=new Date(),dS=localDateStr(now),mS=dS.slice(0,7),yS=dS.slice(0,4);
+  let b=0,d=0,m=0,y=0;
+  txs.forEach(t=>{const tLoc=localDateStr(new Date(t.date));if(t.type==='income')b+=t.amount;else{b-=t.amount;if(tLoc===dS)d+=t.amount;if(tLoc.startsWith(mS))m+=t.amount;if(tLoc.startsWith(yS))y+=t.amount;}});
+  const bTxt=b.toFixed(2)+' LEI';
+  document.getElementById('bal').textContent=bTxt;document.getElementById('bal').style.color=b>=0?'#38bdf8':'#f87171';
+  document.getElementById('sD').textContent=d.toFixed(2)+' LEI';document.getElementById('sM').textContent=m.toFixed(2)+' LEI';document.getElementById('sY').textContent=y.toFixed(2)+' LEI';
+  const limWrap=document.getElementById('limWrap');
+  if(monthlyLimit>0){
+    limWrap.style.display='block';const pct=Math.min(100,Math.round((m/monthlyLimit)*100)),realPct=Math.round((m/monthlyLimit)*100);
+    document.getElementById('limLbl').textContent=`Buget lunar (${realPct}%)`;document.getElementById('limVal').textContent=`${m.toFixed(0)} / ${monthlyLimit.toFixed(0)} LEI`;
+    const bar=document.getElementById('limBar');bar.style.width=pct+'%';bar.style.background=realPct>=100?'#ef4444':(realPct>=80?'#f59e0b':'#10b981');
+  }else limWrap.style.display='none';
+
+  if(window.NativeApp?.updateWidget)window.NativeApp.updateWidget(bTxt);
+  const f=getFilteredTxs();
+  const q=document.getElementById('qBox').value.trim();
+  const cf=document.getElementById('catFilterSel').value;
+  const qSumEl=document.getElementById('qSum');
+  if(q||perFilter!=='all'||cf!=='all'){
+    let qExp=0,qInc=0,expList=[];
+    f.forEach(t=>{if(t.type==='income')qInc+=t.amount;else{qExp+=t.amount;expList.push(t.amount);}});
+    let extra='';
+    if(q&&expList.length>0){
+      const avg=qExp/expList.length,mn=Math.min(...expList),mx=Math.max(...expList);
+      extra=`<div style="color:#94a3b8;font-size:11px;margin-top:4px">Medie: <b style="color:#e2e8f0">${avg.toFixed(2)}</b> • Min: <b style="color:#34d399">${mn.toFixed(2)}</b> • Max: <b style="color:#f87171">${mx.toFixed(2)} LEI</b></div>`;
+    }
+    qSumEl.style.display='block';
+    qSumEl.innerHTML=`<div style="display:flex;justify-content:space-between"><span>Găsite: <b style="color:#fff">${f.length}</b></span><span>${qInc>0?`<b style="color:#34d399;margin-right:8px">+${qInc.toFixed(2)}</b>`:''}<b style="color:#38bdf8">Cheltuit: ${qExp.toFixed(2)} LEI</b></span></div>${extra}`;
+  }else qSumEl.style.display='none';
+
+  document.getElementById('list').innerHTML=f.slice(0,250).map(t=>{
+    const dt=new Date(t.date),df=String(dt.getDate()).padStart(2,'0')+'.'+String(dt.getMonth()+1).padStart(2,'0')+'.'+dt.getFullYear();
+    const catTag=t.type==='expense'?`<span class="badge">${t.cat||guessCat(t.name)}</span>`:'';
+    const stTag=t.store?`<span class="store-tag">${t.store}</span>`:'';
+    return `<div class="it"><div><b>${t.name}</b>${catTag}${stTag}<br><small style="color:#94a3b8">${df}</small></div><div style="display:flex;align-items:center;gap:4px"><span style="font-weight:700;font-size:13px;color:${t.type==='income'?'#34d399':'#f87171'}">${t.type==='income'?'+':'-'}${t.amount.toFixed(2)}</span><button class="ibtn" onclick="dupT(${t.id})" title="Repetă azi">⧉</button><button class="ibtn" onclick="openM('',${t.id})">✎</button><button class="del" onclick="delT(${t.id})">✕</button></div></div>`;
+  }).join('')||'<div style="text-align:center;color:#64748b;padding:20px">Nicio înregistrare</div>';
+}
+function detectReceiptDate(txt){
+  const m=txt.match(/\b(0[1-9]|[12]\d|3[01])[.\/-](0[1-9]|1[0-2])[.\/-](20\d{2})\b/);
+  if(!m)return localDateStr();
+  const parts=m.slice(1);
+  return `${parts[2]}-${parts[1]}-${parts[0]}`;
+}
+function detectReceiptStore(txt){
+  const m=txt.match(/\b(KAUFLAND|LIDL|CARREFOUR|MEGA\s*IMAGE|PROFI|PENNY|AUCHAN|SELGROS|METRO|CORA|OMV|PETROM|ROMPETROL|MOL|LUKOIL|DEDEMAN|HORNBACH|CATENA|SENSIBLU|DR\.?\s*MAX|DM\s*DROGERIE)\b/i);
+  return m?m.at(0).toUpperCase():'';
+}
+async function callOcrApi(dataUrl,apiKey,engine,lang){
+  const body=new URLSearchParams();
+  body.append('base64Image',dataUrl);body.append('language',lang);body.append('isTable','true');body.append('OCREngine',engine);
+  const url='https://api.'+'ocr.space/parse/image';
+  const resp=await fetch(url,{method:'POST',headers:{'apikey':apiKey,'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
+  const res=await resp.json();
+  const firstRes=Array.isArray(res?.ParsedResults)?res.ParsedResults.at(0):null;
+  const firstErr=Array.isArray(res?.ErrorMessage)?res.ErrorMessage.at(0):'';
+  return {txt:firstRes?.ParsedText||'',err:firstErr||''};
+}
+
+async function processReceipt(e){
+  const f=e.target.files?e.target.files.item(0):null;if(!f)return;const st=document.getElementById('stMsg');st.textContent='⏳ Se citește bonul...';
+  try{
+    const img=new Image();img.src=await new Promise(r=>{const fr=new FileReader();fr.onload=ev=>r(ev.target.result);fr.readAsDataURL(f);});await new Promise(r=>img.onload=r);
+    const sc=img.width>1100?1100/img.width:1,c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const dataUrl=c.toDataURL('image/jpeg',0.72);
+    const apiKey=localStorage.getItem('buget_ocr_key')||'helloworld';
+    let out=await callOcrApi(dataUrl,apiKey,'2','auto');
+    if(!out.txt){st.textContent='⏳ Reîncercare motor 1...';out=await callOcrApi(dataUrl,apiKey,'1','ron');}
+    const txt=out.txt;if(!txt)throw new Error(out.err||'Nu s-a detectat text pe bon.');
+    document.getElementById('sDate').value=detectReceiptDate(txt);
+    document.getElementById('sStore').value=detectReceiptStore(txt);
+    const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    const stopRe=/^total\b|\btotal\s+lei\b|\btotal\s+ron\b|plata\s+card|numerar\b|rest\b|tva\s*%/i;
+    const ign=/subtotal|sub-total|bon\s*fiscal|cif|cui|casa|ora|data|multumim|va mai|achitat|banca|pos\b|tid|mid|autorizare|pret\s*ron|fructe\s*\/|carne\s*\/|nonfood|^lei$/i;
+    const isQtyLine=s=>/^\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d*$/i.test(s);
+    let receiptTotal=null;const found=[];
+    for(let i=0;i<lines.length;i++){
+      const l=lines.at(i);
+      if(stopRe.test(l)){const tm=l.match(/(\d+[.,]\d{2})/)||(lines.at(i+1)&&lines.at(i+1).match(/(\d+[.,]\d{2})/));if(tm)receiptTotal=parseFloat(tm.at(1).replace(',','.'));break;}
+      if(ign.test(l))continue;
+      const m=l.match(/^(.+?)\s+(-?\d+[.,]\d{2})(-)?(?:\s*(?:LEI|RON|[A-Z0-9%]{1,3}))?$/i);
+      if(m){
+        let pr=parseFloat(m.at(2).replace(',','.'));
+        if(m.at(3)==='-'||/discount|reducere|promotie|promoție/i.test(m.at(1))||(i>0&&/discount|reducere|promotie|promoție/i.test(lines.at(i-1))))pr=-Math.abs(pr);
+        if(pr<0&&found.length>0){found.at(-1).pr=Math.max(0,+(found.at(-1).pr+pr).toFixed(2));continue;}
+        let rawLeft=m.at(1).trim(),nm='';
+        if(!isQtyLine(rawLeft))nm=rawLeft.replace(/^\d+[.,]\d+\s*(?:buc|kg|g|l|ml)\b/gi,'').replace(/\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d{2}/gi,'').replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
+        if((nm.length<3||/^\d+$/.test(nm))&&i+1<lines.length&&!stopRe.test(lines.at(i+1))&&!ign.test(lines.at(i+1))&&!/\d+[.,]\d{2}/.test(lines.at(i+1))){nm=lines.at(i+1).replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();i++;}
+        else if((nm.length<3||/^\d+$/.test(nm))&&i>0&&!ign.test(lines.at(i-1))&&!isQtyLine(lines.at(i-1))&&!/\d+[.,]\d{2}/.test(lines.at(i-1))){nm=lines.at(i-1).replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();}
+        if(nm.length>=2&&pr>0&&pr<5000)found.push({nm,pr,cat:guessCat(nm)});
+      }
+    }
+    st.textContent='';document.getElementById('sBox').innerHTML='';
+    if(found.length)found.forEach(x=>addR(x.nm,x.pr.toFixed(2),x.cat));else addR('','',CATS.at(0)||'Altele');
+    updTot();if(receiptTotal!==null)document.getElementById('sTot').textContent+=` (Pe bon: ${receiptTotal.toFixed(2)} LEI)`;
+    document.getElementById('sMod').style.display='block';
+  }catch(err){st.textContent='Eroare: '+(err.message||err);}e.target.value='';
+}
+document.getElementById('rCam').onchange=processReceipt;
+document.getElementById('rGal').onchange=processReceipt;
+
+function addR(n,p,cat){
+  const selCat=cat||CATS.at(0)||'Altele';
+  const d=document.createElement('div');d.className='srow';
+  const opts=CATS.map(c=>`<option value="${c.replace(/"/g,'&quot;')}" ${c===selCat?'selected':''}>${c}</option>`).join('');
+  d.innerHTML=`<input class="sn" placeholder="Produs" value="${n.replace(/"/g,'&quot;')}"><select class="sc">${opts}</select><input class="sp" type="number" step="0.01" placeholder="Preț" value="${p}" oninput="updTot()"><button class="del" onclick="this.parentElement.remove();updTot()">✕</button>`;
+  document.getElementById('sBox').appendChild(d);
+}
+function updTot(){let t=0;document.querySelectorAll('.sp').forEach(i=>{const v=parseFloat(i.value);if(!isNaN(v))t+=v;});document.getElementById('sTot').textContent='Total: '+t.toFixed(2)+' LEI';}
+function saveScan(){
+  const dVal=document.getElementById('sDate').value,stVal=document.getElementById('sStore').value.trim();
+  const isoDate=dVal?new Date(dVal+'T12:00:00').toISOString():new Date().toISOString();
+  let ok=0;
+  document.querySelectorAll('.srow').forEach((r,i)=>{const n=r.querySelector('.sn').value.trim(),p=parseFloat(r.querySelector('.sp').value),c=r.querySelector('.sc').value;if(n&&!isNaN(p)&&p>0){txs.unshift({id:Date.now()+i+Math.random(),type:'expense',name:n,amount:p,cat:c,store:stVal,date:isoDate});ok++;}});
+  if(!ok)return alert('Niciun produs valid!');closeM('sMod');save();
+}
+
+async function saveUniversalFile(fn,dt,label){
+  if(window.NativeApp&&window.NativeApp.saveToDownloads){alert(window.NativeApp.saveToDownloads(fn,dt));return;}
+  if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem){
+    try{await window.Capacitor.Plugins.Filesystem.writeFile({path:fn,data:dt,directory:'DOCUMENTS',encoding:'utf8'});alert(`✅ ${label} salvat în Documents:\n${fn}`);return;}catch(e){}
+  }
+  if(navigator.share){
+    try{
+      const file=new File([dt],fn,{type:'text/plain'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:fn,files:[file]});return;}
+      await navigator.share({title:fn,text:dt});return;
+    }catch(e){}
+  }
+  try{await navigator.clipboard.writeText(dt);alert(`📋 ${label} copiat în Clipboard!`);}
+  catch(e){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dt],{type:'text/plain'}));a.download=fn;a.click();}
+}
+
+function expBk(){
+  const d=new Date(),fn='backup_buget_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()+'.txt';
+  saveUniversalFile(fn,JSON.stringify({txs,cats:CATS,recs,monthlyLimit},null,2),'Backup');
+}
+function expCsv(){
+  const f=getFilteredTxs();if(!f.length)return alert('Nimic de exportat!');
+  const d=new Date(),fn='raport_buget_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()+'.csv';
+  const rows=['Data,Tip,Produs,Categorie,Magazin,Suma (LEI)',...f.map(t=>`${localDateStr(new Date(t.date))},${t.type==='income'?'Venit':'Cheltuiala'},"${(t.name||'').replace(/"/g,'""')}","${(t.cat||
