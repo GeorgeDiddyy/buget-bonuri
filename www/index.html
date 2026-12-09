@@ -480,9 +480,11 @@ function detectReceiptStore(txt){
   const m=txt.match(/\b(KAUFLAND|LIDL|CARREFOUR|MEGA\s*IMAGE|PROFI|PENNY|AUCHAN|SELGROS|METRO|CORA|OMV|PETROM|ROMPETROL|MOL|LUKOIL|DEDEMAN|HORNBACH|CATENA|SENSIBLU|DR\.?\s*MAX|DM\s*DROGERIE)\b/i);
   return m?m.at(0).toUpperCase():'';
 }
-async function callOcrApi(dataUrl,apiKey,engine,lang){
+async function callOcrApi(dataUrl,apiKey,engine,lang,useTable=true){
   const body=new URLSearchParams();
-  body.append('base64Image',dataUrl);body.append('language',lang);body.append('detectOrientation','true');body.append('OCREngine',engine);
+  body.append('base64Image',dataUrl);body.append('language',lang);
+  if(useTable)body.append('isTable','true');
+  body.append('detectOrientation','true');body.append('OCREngine',engine);
   const url='https://api.'+'ocr.space/parse/image';
   const resp=await fetch(url,{method:'POST',headers:{'apikey':apiKey.trim(),'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
   const res=await resp.json();
@@ -498,13 +500,11 @@ async function processReceipt(e){
     const sc=img.width>1100?1100/img.width:1,c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     const dataUrl=c.toDataURL('image/jpeg',0.72);
     const apiKey=localStorage.getItem('buget_ocr_key')||'helloworld';
-    let out=await callOcrApi(dataUrl,apiKey,'2','auto');
-    if(!out.txt){st.textContent='⏳ Reîncercare motor 1...';out=await callOcrApi(dataUrl,apiKey,'1','eng');}
+    let out=await callOcrApi(dataUrl,apiKey,'2','auto',true);
+    if(!out.txt){st.textContent='⏳ Reîncercare mod simplu...';out=await callOcrApi(dataUrl,apiKey,'2','auto',false);}
+    if(!out.txt){st.textContent='⏳ Reîncercare motor 1...';out=await callOcrApi(dataUrl,apiKey,'1','eng',true);}
     const txt=out.txt;if(!txt)throw new Error(out.err||out.raw||'Nu s-a detectat text pe bon.');
     
-    document.getElementById('sDate').value=detectReceiptDate(txt);
-    document.getElementById('sStore').value=detectReceiptStore(txt);
-    const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
     const stopRe=/^total\b|\btotal\s+lei\b|\btotal\s+ron\b|plata\s+card|numerar\b|rest\b|tva\s*%/i;
     const ign=/subtotal|sub-total|bon\s*fiscal|cif|cui|casa|ora|data|multumim|va mai|achitat|banca|pos\b|tid|mid|autorizare|pret\s*ron|fructe\s*\/|carne\s*\/|nonfood|^lei$/i;
     const isQtyLine=s=>/^\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d*$/i.test(s);
