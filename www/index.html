@@ -8,7 +8,7 @@
 *{box-sizing:border-box;font-family:system-ui,sans-serif}
 body{margin:0;background:#0f172a;color:#f8fafc;padding:44px 12px 40px}
 .card{background:#1e293b;border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid #334155}
-.top-bar{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .bal-val{font-size:30px;font-weight:800;margin:4px 0 8px;color:#38bdf8}
 .lim-box{margin-bottom:12px;background:#0f172a;padding:8px 10px;border-radius:10px;border:1px solid #334155}
 .lim-txt{display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;margin-bottom:4px}
@@ -22,30 +22,40 @@ button{border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:70
 .scan-cam{background:linear-gradient(135deg,#2563eb,#7c3aed);font-size:15px;padding:13px}
 .scan-gal{background:linear-gradient(135deg,#0284c7,#2563eb);font-size:15px;padding:13px}
 .sw{position:relative;margin-bottom:8px}
-input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:15px}
+input,select{width:100%;padding:10px 11px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:14px}
 .sw input{padding-right:36px}
 .clr{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:#475569;width:24px;height:24px;border-radius:50%;padding:0}
-.it{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid #334155;gap:8px}
-.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:#0f172a;color:#94a3b8;border:1px solid #334155;margin-left:6px}
-.ibtn{background:#334155;color:#e2e8f0;padding:6px 9px;border-radius:8px;font-size:13px}
-.del{background:#334155;color:#f87171;padding:6px 9px;border-radius:8px;font-size:13px}
-.mod{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;padding:42px 12px;overflow:auto}
-.mbox{background:#1e293b;border-radius:16px;padding:16px;max-width:480px;margin:0 auto;border:1px solid #475569}
+.pills{display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.pill{background:#0f172a;color:#94a3b8;border:1px solid #334155;padding:6px 10px;border-radius:99px;font-size:12px;white-space:nowrap}
+.pill.act{background:#0284c7;color:#fff;border-color:#38bdf8}
+.it{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid #334155;gap:6px}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:#0f172a;color:#94a3b8;border:1px solid #334155;margin-left:5px}
+.store-tag{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:#172554;color:#93c5fd;border:1px solid #1e3a8a;margin-left:4px}
+.ibtn{background:#334155;color:#e2e8f0;padding:6px 8px;border-radius:8px;font-size:12px}
+.del{background:#334155;color:#f87171;padding:6px 8px;border-radius:8px;font-size:12px}
+.mod{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:38px 10px;overflow:auto}
+.mbox{background:#1e293b;border-radius:16px;padding:14px;max-width:500px;margin:0 auto;border:1px solid #475569}
 .srow{display:grid;grid-template-columns:2fr 1.2fr 1fr auto;gap:5px;margin-bottom:6px;align-items:center}
 .srow input,.srow select{padding:8px 6px;font-size:13px}
 .bar-bg{background:#1e293b;height:8px;border-radius:99px;overflow:hidden;margin-top:4px}
 .bar-fill{background:#38bdf8;height:100%;border-radius:99px;transition:width .25s}
 .cat-edit-row{display:flex;justify-content:space-between;align-items:center;padding:8px;background:#0f172a;border-radius:10px;margin-bottom:6px;border:1px solid #334155}
+.per-card{background:#0f172a;border:1px solid #334155;border-radius:12px;margin-bottom:8px;overflow:hidden}
+.per-head{padding:11px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.per-body{display:none;padding:10px 12px;border-top:1px solid #334155;background:#0b1120}
+.chk-lbl{display:flex;align-items:center;gap:6px;background:#0f172a;border:1px solid #334155;padding:7px 10px;border-radius:10px;font-size:13px;cursor:pointer}
+.chk-lbl input{width:auto;margin:0}
 </style>
 </head>
 <body>
 
 <div class="card">
   <div class="top-bar">
-    <span style="font-size:12px;color:#94a3b8">SOLD DISPONIBIL</span>
-    <div style="display:flex;gap:6px">
-      <button class="ibtn" style="font-size:12px;padding:5px 9px" onclick="openCatStats()">📊 Raport</button>
-      <button class="ibtn" style="font-size:12px;padding:5px 9px" onclick="openCfg()">⚙ OCR</button>
+    <span style="font-size:12px;color:#94a3b8;font-weight:700">SOLD DISPONIBIL</span>
+    <div style="display:flex;gap:5px;flex-wrap:wrap">
+      <button class="ibtn" style="background:#0369a1;color:#fff" onclick="openHistoryModal()">📅 Luni & Ani</button>
+      <button class="ibtn" onclick="openCatStats()">📊 Raport</button>
+      <button class="ibtn" onclick="openCfg()">⚙ OCR</button>
     </div>
   </div>
   <div class="bal-val" id="bal">0.00 LEI</div>
@@ -76,21 +86,42 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
 
 <div class="card">
   <div class="sw">
-    <input id="qBox" placeholder="Caută produs, categorie sau dată..." oninput="draw()">
+    <input id="qBox" placeholder="Caută produs, magazin, categorie sau dată..." oninput="draw()">
     <button class="clr" onclick="document.getElementById('qBox').value='';draw()">✕</button>
   </div>
+
+  <div class="pills" id="perPills">
+    <button class="pill act" onclick="setPerFilter('all',this)">Tot</button>
+    <button class="pill" onclick="setPerFilter('day',this)">Azi</button>
+    <button class="pill" onclick="setPerFilter('week',this)">Săptămâna</button>
+    <button class="pill" onclick="setPerFilter('month',this)">Luna</button>
+    <button class="pill" onclick="setPerFilter('year',this)">Anul</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+    <select id="catFilterSel" onchange="draw()" style="padding:7px 8px;font-size:12px"></select>
+    <select id="sortSel" onchange="draw()" style="padding:7px 8px;font-size:12px">
+      <option value="new">Cele mai noi</option>
+      <option value="high">Cele mai scumpe</option>
+      <option value="low">Cele mai ieftine</option>
+    </select>
+  </div>
+
+  <div id="qSum" style="display:none;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px"></div>
   <div id="list" style="max-height:46vh;overflow-y:auto"></div>
 </div>
 
-<div class="row">
-  <button style="background:#0284c7;font-size:13px" onclick="expBk()">⬇ Descarcă Backup</button>
-  <button style="background:#475569;font-size:13px" onclick="document.getElementById('iFile').click()">⬆ Importă Backup</button>
+<div class="row3">
+  <button style="background:#0284c7;font-size:12px;padding:10px 6px" onclick="expBk()">⬇ Backup .txt</button>
+  <button style="background:#0d9488;font-size:12px;padding:10px 6px" onclick="expCsv()">📊 Export Excel</button>
+  <button style="background:#475569;font-size:12px;padding:10px 6px" onclick="document.getElementById('iFile').click()">⬆ Importă</button>
   <input type="file" id="iFile" accept=".txt,.json" style="display:none">
 </div>
 <div id="mMod" class="mod"><div class="mbox">
   <h3 id="mTit" style="margin-top:0">Adaugă</h3>
   <input id="mN" placeholder="Denumire (ex: Salariu, Lapte)" style="margin-bottom:8px" oninput="autoCatInput()">
   <input id="mP" type="number" step="0.01" placeholder="Sumă (LEI)" style="margin-bottom:8px">
+  <input id="mSt" placeholder="Magazin / Notiță opțional (ex: Kaufland, Lidl)" style="margin-bottom:8px">
   <select id="mC" style="margin-bottom:8px"></select>
   <input id="mD" type="date" style="margin-bottom:12px">
   <div class="row">
@@ -101,17 +132,33 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
 
 <div id="sMod" class="mod"><div class="mbox">
   <h3 style="margin-top:0">Produse pe bon</h3>
-  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-    <span style="font-size:13px;color:#94a3b8;white-space:nowrap">Data bonului:</span>
-    <input id="sDate" type="date" style="padding:7px 10px;font-size:14px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+    <input id="sDate" type="date" style="padding:7px 8px;font-size:13px">
+    <input id="sStore" placeholder="Magazin (ex: Kaufland)" style="padding:7px 8px;font-size:13px">
   </div>
-  <div id="sBox" style="max-height:46vh;overflow-y:auto;margin-bottom:10px"></div>
+  <div id="sBox" style="max-height:44vh;overflow-y:auto;margin-bottom:10px"></div>
   <button style="background:#334155;width:100%;margin-bottom:10px;padding:8px;font-size:13px" onclick="addR('','',CATS[0]||'Altele')">+ Adaugă rând</button>
-  <div style="text-align:right;font-weight:bold;margin-bottom:10px;color:#38bdf8" id="sTot">Total: 0.00 LEI</div>
+  <div style="text-align:right;font-weight:bold;margin-bottom:10px;color:#38bdf8;font-size:13px" id="sTot">Total: 0.00 LEI</div>
   <div class="row">
     <button style="background:#ef4444" onclick="saveScan()">Scade din Sold</button>
     <button style="background:#475569" onclick="closeM('sMod')">Anulează</button>
   </div>
+</div></div>
+
+<div id="histMod" class="mod"><div class="mbox">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <h3 style="margin:0">📅 Istoric Luni & Ani</h3>
+    <button class="ibtn" onclick="closeM('histMod')">✕</button>
+  </div>
+  <div class="row" style="margin-bottom:8px">
+    <button id="btnModeM" style="background:#0284c7;padding:9px;font-size:13px" onclick="setHistMode('month')">Pe Luni</button>
+    <button id="btnModeY" style="background:#334155;padding:9px;font-size:13px" onclick="setHistMode('year')">Pe Ani</button>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:10px">
+    <label class="chk-lbl" style="flex:1"><input type="checkbox" id="chkExp" checked onchange="renderHistory()"> <span style="color:#f87171;font-weight:700">Cheltuieli</span></label>
+    <label class="chk-lbl" style="flex:1"><input type="checkbox" id="chkInc" checked onchange="renderHistory()"> <span style="color:#34d399;font-weight:700">Venituri</span></label>
+  </div>
+  <div id="histBox" style="max-height:62vh;overflow-y:auto"></div>
 </div></div>
 
 <div id="cMod" class="mod"><div class="mbox">
@@ -121,24 +168,22 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
     <input id="statMonthIn" type="month" style="padding:8px;font-size:14px" onchange="renderCatStats()">
   </div>
   <div id="cBox" style="margin-bottom:14px"></div>
-
   <h4 style="margin:12px 0 8px;border-top:1px solid #334155;padding-top:12px">Limită Lunară Cheltuieli</h4>
   <div style="display:flex;gap:6px;margin-bottom:12px">
     <input id="limitIn" type="number" step="1" placeholder="Ex: 3000 (0 = dezactivat)" style="padding:9px;font-size:14px">
     <button style="background:#0284c7;padding:9px 14px;font-size:14px;white-space:nowrap" onclick="saveLimit()">Setează</button>
   </div>
-
   <h4 style="margin:12px 0 8px;border-top:1px solid #334155;padding-top:12px">Administrează Categorii</h4>
   <div style="display:flex;gap:6px;margin-bottom:10px">
     <input id="newCatIn" placeholder="Categorie nouă (ex: Haine)" style="padding:9px;font-size:14px">
     <button style="background:#10b981;padding:9px 14px;font-size:14px;white-space:nowrap" onclick="addCat()">+ Adaugă</button>
   </div>
-  <div id="catManageList" style="max-height:24vh;overflow-y:auto;margin-bottom:12px"></div>
+  <div id="catManageList" style="max-height:22vh;overflow-y:auto;margin-bottom:12px"></div>
   <button style="background:#475569;width:100%" onclick="closeM('cMod')">Închide</button>
 </div></div>
 
 <div id="recMod" class="mod"><div class="mbox">
-  <h3 style="margin-top:0">🔁 Cheltuieli Recurente (Facturi / Abonamente)</h3>
+  <h3 style="margin-top:0">🔁 Cheltuieli Recurente</h3>
   <div style="background:#0f172a;padding:10px;border-radius:12px;border:1px solid #334155;margin-bottom:12px">
     <input id="recName" placeholder="Denumire (ex: Curent, Digi, Chirie)" style="margin-bottom:6px;padding:9px;font-size:14px">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
@@ -153,7 +198,7 @@ input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #4
 
 <div id="cfgMod" class="mod"><div class="mbox">
   <h3 style="margin-top:0">Cheie API OCR.space</h3>
-  <p style="font-size:13px;color:#94a3b8;margin-top:0">Poți obține gratuit o cheie personală (25.000 scanări/lună) de pe <b>ocr.space/ocrapi</b>. Dacă lași gol, se folosește cheia publică.</p>
+  <p style="font-size:13px;color:#94a3b8;margin-top:0">Cheie gratuită (25.000 scanări/lună) de pe <b>ocr.space/ocrapi</b>.</p>
   <input id="ocrKeyIn" placeholder="Introdu cheia API (ex: K89123456789)" style="margin-bottom:12px">
   <div class="row">
     <button style="background:#10b981" onclick="saveCfg()">Salvează</button>
@@ -166,7 +211,7 @@ let CATS=JSON.parse(localStorage.getItem('buget_cats')||'null')||[...DEFAULT_CAT
 let txs=JSON.parse(localStorage.getItem('buget_v1')||'[]');
 let recs=JSON.parse(localStorage.getItem('buget_recs')||'[]');
 let monthlyLimit=parseFloat(localStorage.getItem('buget_limit')||'0')||0;
-let mTp='expense',editId=null;
+let mTp='expense',editId=null,perFilter='all',histMode='month';
 
 const saveCats=()=>{localStorage.setItem('buget_cats',JSON.stringify(CATS));fillCatSelect();};
 const saveRecs=()=>{localStorage.setItem('buget_recs',JSON.stringify(recs));};
@@ -177,12 +222,18 @@ function fillCatSelect(){
     el.innerHTML=CATS.map(c=>`<option value="${c.replace(/"/g,'&quot;')}">${c}</option>`).join('');
     if(prev&&CATS.includes(prev))el.value=prev;
   });
+  const cf=document.getElementById('catFilterSel');
+  if(cf){
+    const prevF=cf.value;
+    cf.innerHTML=`<option value="all">Toate categoriile</option><option value="income">Doar Venituri</option><option value="expense">Toate Cheltuielile</option>`+CATS.map(c=>`<option value="${c.replace(/"/g,'&quot;')}">${c}</option>`).join('');
+    if(prevF)cf.value=prevF;
+  }
 }
 
 const localDateStr=(dt=new Date())=>{const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,'0'),d=String(dt.getDate()).padStart(2,'0');return `${y}-${m}-${d}`;};
 const guessCat=n=>{
   const s=n.toLowerCase();
-  if(CATS.includes('Mâncare')&&/lapte|paine|pâine|carne|pui|pulpe|piept|porc|vita|vită|oua|ouă|branza|brânză|cascaval|cașcaval|apa|apă|suc|bere|vin|cafea|zahar|zahăr|ulei|faina|făină|fructe|legume|rosii|roșii|cartofi|morcov|kaki|portocal|lamai|lămâi|ghimbir|banane|mere|pere|iaurt|salam|sunca|șuncă|ciocolata|biscuiti|kaufland|lidl|carrefour|mega|profi|penny|auchan|restaurant|pizza|shaorma|meniu/.test(s))return 'Mâncare';
+  if(CATS.includes('Mâncare')&&/lapte|paine|pâine|carne|pui|pulpe|piept|porc|vita|vită|oua|ouă|branza|brânză|cascaval|cașcaval|apa|apă|suc|bere|vin|cafea|zahar|zahăr|ulei|faina|făină|fructe|legume|rosii|roșii|cartofi|morcov|kaki|portocal|lamai|lămâi|ghimbir|banane|mere|pere|iaurt|salam|sunca|șuncă|ciocolata|biscuiti|kaufland|lidl|carrefour|mega|profi|penny|auchan|restaurant|pizza|shaorma|meniu|garantie|garanție|sgr|returo/.test(s))return 'Mâncare';
   if(CATS.includes('Facturi & Casă')&&/curent|enel|ppc|electrica|gaz|engie|e-on|apa|nova|digi|rds|orange|vodafone|telekom|internet|chirie|intretinere|întreținere|gunoi|dedeman|hornbach|brico|detergent|sapun|săpun|hartie|hârtie|punga|pungă/.test(s))return 'Facturi & Casă';
   if(CATS.includes('Transport & Auto')&&/motorina|motorină|benzina|benzină|petrom|omv|rompetrol|mol|lukoil|socar|uber|bolt|bilet|autobuz|tren|cfr|parcare|rovinieta|rovinietă|rca|service|anvelope|spalatorie/.test(s))return 'Transport & Auto';
   if(CATS.includes('Sănătate')&&/farmacie|catena|sensiblu|dr max|help net|medicament|nurofen|paracetamol|antibiotic|vitamina|analize|dentist|stomatolog|consultatie|doctor|spital/.test(s))return 'Sănătate';
@@ -193,15 +244,14 @@ const save=()=>{localStorage.setItem('buget_v1',JSON.stringify(txs));draw();};
 const closeM=id=>document.getElementById(id).style.display='none';
 
 function openM(t,id=null){
-  editId=id;
-  fillCatSelect();
+  editId=id;fillCatSelect();
   if(id!==null){
-    const item=txs.find(x=>x.id===id);
-    if(!item)return;
+    const item=txs.find(x=>x.id===id);if(!item)return;
     mTp=item.type;
     document.getElementById('mTit').textContent='Editează înregistrarea';
     document.getElementById('mN').value=item.name;
     document.getElementById('mP').value=item.amount;
+    document.getElementById('mSt').value=item.store||'';
     const cVal=item.cat||guessCat(item.name);
     if(mTp==='expense'&&!CATS.includes(cVal)){CATS.push(cVal);saveCats();}
     document.getElementById('mC').value=cVal;
@@ -209,331 +259,65 @@ function openM(t,id=null){
   }else{
     mTp=t;
     document.getElementById('mTit').textContent=t==='income'?'+ Venit':'- Cheltuială';
-    document.getElementById('mN').value='';
-    document.getElementById('mP').value='';
+    document.getElementById('mN').value='';document.getElementById('mP').value='';document.getElementById('mSt').value='';
     document.getElementById('mC').value=CATS[0]||'Altele';
     document.getElementById('mD').value=localDateStr();
   }
   document.getElementById('mC').style.display=mTp==='income'?'none':'block';
+  document.getElementById('mSt').style.display=mTp==='income'?'none':'block';
   document.getElementById('mMod').style.display='block';
 }
 
-function autoCatInput(){
-  if(editId===null && mTp==='expense'){
-    document.getElementById('mC').value=guessCat(document.getElementById('mN').value);
-  }
-}
+function autoCatInput(){if(editId===null&&mTp==='expense')document.getElementById('mC').value=guessCat(document.getElementById('mN').value);}
 
 function saveM(){
-  const n=document.getElementById('mN').value.trim(),a=parseFloat(document.getElementById('mP').value),c=document.getElementById('mC').value,dVal=document.getElementById('mD').value;
+  const n=document.getElementById('mN').value.trim(),a=parseFloat(document.getElementById('mP').value),c=document.getElementById('mC').value,st=document.getElementById('mSt').value.trim(),dVal=document.getElementById('mD').value;
   if(!n||isNaN(a)||a<=0)return alert('Date invalide!');
   const isoDate=dVal?new Date(dVal+'T12:00:00').toISOString():new Date().toISOString();
   if(editId!==null){
     const idx=txs.findIndex(x=>x.id===editId);
-    if(idx>-1)txs[idx]={...txs[idx],name:n,amount:a,cat:mTp==='income'?'Venit':c,date:isoDate};
+    if(idx>-1)txs[idx]={...txs[idx],name:n,amount:a,cat:mTp==='income'?'Venit':c,store:mTp==='income'?'':st,date:isoDate};
   }else{
-    txs.unshift({id:Date.now()+Math.random(),type:mTp,name:n,amount:a,cat:mTp==='income'?'Venit':c,date:isoDate});
+    txs.unshift({id:Date.now()+Math.random(),type:mTp,name:n,amount:a,cat:mTp==='income'?'Venit':c,store:mTp==='income'?'':st,date:isoDate});
   }
   closeM('mMod');save();
 }
 
-const delT=id=>{if(confirm('Ștergi înregistrarea?')){txs=txs.filter(t=>t.id!==id);save();}};
-
-function saveLimit(){
-  const v=parseFloat(document.getElementById('limitIn').value);
-  monthlyLimit=(!isNaN(v)&&v>0)?v:0;
-  localStorage.setItem('buget_limit',String(monthlyLimit));
-  draw();
-  alert(monthlyLimit>0?`Limită lunară setată: ${monthlyLimit.toFixed(2)} LEI`:'Limita lunară a fost dezactivată.');
-}
-
-function openRecModal(){
-  fillCatSelect();
-  document.getElementById('recName').value='';
-  document.getElementById('recPrice').value='';
-  renderRecList();
-  document.getElementById('recMod').style.display='block';
-}
-
-function addRecTemplate(){
-  const n=document.getElementById('recName').value.trim(),p=parseFloat(document.getElementById('recPrice').value),c=document.getElementById('recCat').value;
-  if(!n||isNaN(p)||p<=0)return alert('Completează denumirea și suma!');
-  recs.push({id:Date.now()+Math.random(),name:n,amount:p,cat:c});
-  saveRecs();
-  document.getElementById('recName').value='';
-  document.getElementById('recPrice').value='';
-  renderRecList();
-}
-
-function applyRec(idx){
-  const r=recs[idx];if(!r)return;
-  txs.unshift({id:Date.now()+Math.random(),type:'expense',name:r.name,amount:r.amount,cat:r.cat,date:new Date().toISOString()});
+function dupT(id){
+  const item=txs.find(x=>x.id===id);if(!item)return;
+  txs.unshift({...item,id:Date.now()+Math.random(),date:new Date().toISOString()});
   save();
-  alert(`✅ Adăugat: ${r.name} (-${r.amount.toFixed(2)} LEI)`);
+  const st=document.getElementById('stMsg');st.textContent=`✅ Repetat azi: ${item.name} (${item.amount.toFixed(2)} LEI)`;
+  setTimeout(()=>{if(st.textContent.startsWith('✅'))st.textContent='';},2500);
+}
+const delT=id=>{if(confirm('Ștergi înregistrarea?')){txs=txs.filter(t=>t.id!==id);save();}};
+function setPerFilter(p,btn){
+  perFilter=p;
+  document.querySelectorAll('#perPills .pill').forEach(x=>x.classList.remove('act'));
+  if(btn)btn.classList.add('act');
+  draw();
 }
 
-function delRec(idx){
-  if(confirm('Ștergi acest șablon recurent?')){recs.splice(idx,1);saveRecs();renderRecList();}
-}
-
-function renderRecList(){
-  const box=document.getElementById('recList');
-  if(!recs.length){box.innerHTML='<div style="text-align:center;color:#64748b;padding:12px;font-size:13px">Nicio cheltuială recurentă salvată încă.</div>';return;}
-  box.innerHTML=recs.map((r,i)=>`<div class="cat-edit-row"><div><b>${r.name}</b> <span class="badge">${r.cat}</span><br><small style="color:#f87171">${r.amount.toFixed(2)} LEI</small></div><div style="display:flex;gap:6px"><button style="background:#ef4444;padding:6px 10px;font-size:12px;border-radius:8px" onclick="applyRec(${i})">+ Adaugă</button><button class="del" onclick="delRec(${i})">✕</button></div></div>`).join('');
-}
-function addCat(){
-  const inp=document.getElementById('newCatIn'),val=inp.value.trim();
-  if(!val)return;
-  if(CATS.some(c=>c.toLowerCase()===val.toLowerCase()))return alert('Categoria există deja!');
-  CATS.push(val);saveCats();inp.value='';renderCatStats();
-}
-
-function editCat(idx){
-  const oldName=CATS[idx];if(!oldName)return;
-  const newName=prompt('Redenumește categoria:',oldName);
-  if(!newName||!newName.trim()||newName.trim()===oldName)return;
-  const clean=newName.trim();
-  if(CATS.some((c,i)=>i!==idx&&c.toLowerCase()===clean.toLowerCase()))return alert('Există deja o categorie cu acest nume!');
-  CATS[idx]=clean;saveCats();
-  txs.forEach(t=>{if(t.cat===oldName)t.cat=clean;});
-  save();renderCatStats();
-}
-
-function delCat(idx){
-  if(CATS.length<=1)return alert('Trebuie să rămână cel puțin o categorie!');
-  const oldName=CATS[idx];
-  if(!confirm(`Ștergi categoria "${oldName}"? Cheltuielile din ea vor fi mutate la "${CATS[idx===0?1:0]}".`))return;
-  const fallback=CATS[idx===0?1:0];
-  CATS.splice(idx,1);saveCats();
-  txs.forEach(t=>{if(t.cat===oldName)t.cat=fallback;});
-  save();renderCatStats();
-}
-
-function openCatStats(){
-  document.getElementById('statMonthIn').value=localDateStr().slice(0,7);
-  document.getElementById('limitIn').value=monthlyLimit>0?monthlyLimit:'';
-  renderCatStats();
-  document.getElementById('cMod').style.display='block';
-}
-
-function renderCatStats(){
-  const mS=document.getElementById('statMonthIn').value||localDateStr().slice(0,7);
-  const totals={};CATS.forEach(c=>totals[c]=0);
-  let sumExp=0,sumInc=0;
-  txs.forEach(t=>{
-    if(localDateStr(new Date(t.date)).startsWith(mS)){
-      if(t.type==='income')sumInc+=t.amount;
-      else{
-        const c=t.cat&&CATS.includes(t.cat)?t.cat:guessCat(t.name);
-        totals[c]=(totals[c]||0)+t.amount;
-        sumExp+=t.amount;
-      }
-    }
-  });
-  document.getElementById('cBox').innerHTML=CATS.map(c=>{
-    const val=totals[c]||0,pct=sumExp>0?Math.round((val/sumExp)*100):0;
-    return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${c}</span><b>${val.toFixed(2)} LEI (${pct}%)</b></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
-  }).join('')+`<div style="border-top:1px solid #334155;padding-top:8px;display:flex;justify-content:space-between;font-size:13px"><span style="color:#34d399">Venituri: +${sumInc.toFixed(2)}</span><b style="color:#f87171">Cheltuieli: -${sumExp.toFixed(2)} LEI</b></div>`;
-
-  document.getElementById('catManageList').innerHTML=CATS.map((c,i)=>`
-    <div class="cat-edit-row">
-      <span style="font-size:14px;font-weight:600">${c}</span>
-      <div style="display:flex;gap:6px">
-        <button class="ibtn" onclick="editCat(${i})">✎</button>
-        <button class="del" onclick="delCat(${i})">✕</button>
-      </div>
-    </div>`).join('');
-}
-
-function openCfg(){
-  document.getElementById('ocrKeyIn').value=localStorage.getItem('buget_ocr_key')||'';
-  document.getElementById('cfgMod').style.display='block';
-}
-function saveCfg(){
-  const k=document.getElementById('ocrKeyIn').value.trim();
-  if(k)localStorage.setItem('buget_ocr_key',k);else localStorage.removeItem('buget_ocr_key');
-  closeM('cfgMod');alert('Cheia OCR a fost salvată!');
-}
-
-function draw(){
+function getFilteredTxs(){
   const now=new Date(),dS=localDateStr(now),mS=dS.slice(0,7),yS=dS.slice(0,4);
-  let b=0,d=0,m=0,y=0;
-  txs.forEach(t=>{
-    const tLoc=localDateStr(new Date(t.date));
-    if(t.type==='income')b+=t.amount;
-    else{b-=t.amount;if(tLoc===dS)d+=t.amount;if(tLoc.startsWith(mS))m+=t.amount;if(tLoc.startsWith(yS))y+=t.amount;}
-  });
-  const bTxt=b.toFixed(2)+' LEI';
-  document.getElementById('bal').textContent=bTxt;document.getElementById('bal').style.color=b>=0?'#38bdf8':'#f87171';
-  document.getElementById('sD').textContent=d.toFixed(2)+' LEI';document.getElementById('sM').textContent=m.toFixed(2)+' LEI';document.getElementById('sY').textContent=y.toFixed(2)+' LEI';
-
-  const limWrap=document.getElementById('limWrap');
-  if(monthlyLimit>0){
-    limWrap.style.display='block';
-    const pct=Math.min(100,Math.round((m/monthlyLimit)*100));
-    const realPct=Math.round((m/monthlyLimit)*100);
-    document.getElementById('limLbl').textContent=`Buget lunar (${realPct}%)`;
-    document.getElementById('limVal').textContent=`${m.toFixed(0)} / ${monthlyLimit.toFixed(0)} LEI`;
-    const bar=document.getElementById('limBar');
-    bar.style.width=pct+'%';
-    bar.style.background=realPct>=100?'#ef4444':(realPct>=80?'#f59e0b':'#10b981');
-  }else{
-    limWrap.style.display='none';
-  }
-
-  if(window.NativeApp?.updateWidget)window.NativeApp.updateWidget(bTxt);
+  const weekAgo=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);
   const q=document.getElementById('qBox').value.trim().toLowerCase();
-  const f=q?txs.filter(t=>t.name.toLowerCase().includes(q)||(t.cat||'').toLowerCase().includes(q)||localDateStr(new Date(t.date)).includes(q)):txs;
-  document.getElementById('list').innerHTML=f.slice(0,200).map(t=>{
-    const dt=new Date(t.date),df=String(dt.getDate()).padStart(2,'0')+'.'+String(dt.getMonth()+1).padStart(2,'0')+'.'+dt.getFullYear();
-    const catTag=t.type==='expense'?`<span class="badge">${t.cat||guessCat(t.name)}</span>`:'';
-    return `<div class="it"><div><b>${t.name}</b>${catTag}<br><small style="color:#94a3b8">${df}</small></div><div style="display:flex;align-items:center;gap:6px"><span style="font-weight:700;color:${t.type==='income'?'#34d399':'#f87171'}">${t.type==='income'?'+':'-'}${t.amount.toFixed(2)}</span><button class="ibtn" onclick="openM('',${t.id})">✎</button><button class="del" onclick="delT(${t.id})">✕</button></div></div>`;
-  }).join('')||'<div style="text-align:center;color:#64748b;padding:20px">Nicio înregistrare</div>';
-}
-function detectReceiptDate(txt){
-  const m=txt.match(/\b(0[1-9]|[12]\d|3[01])[.\/-](0[1-9]|1[0-2])[.\/-](20\d{2})\b/);
-  if(m)return `${m[3]}-${m[2]}-${m[1]}`;
-  return localDateStr();
-}
+  const cf=document.getElementById('catFilterSel').value;
+  const sortBy=document.getElementById('sortSel').value;
 
+  let res=txs.filter(t=>{
+    const dt=new Date(t.date),tLoc=localDateStr(dt);
+    if(perFilter==='day'&&tLoc!==dS)return false;
+    if(perFilter==='week'&&dt<weekAgo)return false;
+    if(perFilter==='month'&&!tLoc.startsWith(mS))return false;
+    if(perFilter==='year'&&!tLoc.startsWith(yS))return false;
 
-async function callOcrApi(dataUrl, apiKey, engine, lang){
-  const body=new URLSearchParams();
-  body.append('base64Image',dataUrl);
-  body.append('language',lang);
-  body.append('isTable','true');
-  
-  body.append('OCREngine',engine);
-  const url='https://api.'+'ocr.space/parse/image';
-  const resp=await fetch(url,{method:'POST',headers:{'apikey':apiKey,'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
-  const res=await resp.json();
-  return {txt:res?.ParsedResults?.[0]?.ParsedText||'',err:res?.ErrorMessage?.[0]||''};
-}
-
-function preprocessReceiptCanvas(img){
-  const maxW=1100;
-  const sc=img.width>maxW?maxW/img.width:1;
-  const c=document.createElement('canvas');
-  c.width=Math.round(img.width*sc);
-  c.height=Math.round(img.height*sc);
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',0.72);
-}
-
-
-
-async function processReceipt(e){
-  const f=e.target.files?.[0];if(!f)return;const st=document.getElementById('stMsg');st.textContent='⏳ Se optimizează și se citește bonul...';
-  try{
-    const img=new Image();img.src=await new Promise(r=>{const fr=new FileReader();fr.onload=ev=>r(ev.target.result);fr.readAsDataURL(f);});await new Promise(r=>img.onload=r);
-    const dataUrl=preprocessReceiptCanvas(img);
-    const apiKey=localStorage.getItem('buget_ocr_key')||'helloworld';
-    let out=await callOcrApi(dataUrl,apiKey,'2','auto');
-    if(!out.txt){
-      st.textContent='⏳ Reîncercare cu motorul 1 (RO)...';
-      out=await callOcrApi(dataUrl,apiKey,'1','ron');
+    if(cf==='income'&&t.type!=='income')return false;
+    if(cf==='expense'&&t.type!=='expense')return false;
+    if(cf!=='all'&&cf!=='income'&&cf!=='expense'){
+      if(t.type!=='expense')return false;
+      const c=t.cat||guessCat(t.name);
+      if(c!==cf)return false;
     }
-    const txt=out.txt;
-    if(!txt)throw new Error(out.err||'Nu s-a detectat text pe bon (verifică cheia OCR sau lumina pozei).');
-    document.getElementById('sDate').value=detectReceiptDate(txt);
-    const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-    const stopRe=/^total\b|\btotal\s+lei\b|\btotal\s+ron\b|plata\s+card|numerar\b|rest\b|tva\s*%/i;
-    const ign=/subtotal|sub-total|bon\s*fiscal|cif|cui|casa|ora|data|multumim|va mai|achitat|banca|pos\b|tid|mid|autorizare|pret\s*ron|fructe\s*\/|carne\s*\/|nonfood|^lei$/i;
-    const isQtyLine=s=>/^\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d*$/i.test(s);
-    let receiptTotal=null;
-    const found=[];
-    for(let i=0;i<lines.length;i++){
-      const l=lines[i];
-      if(stopRe.test(l)){
-        const tm=l.match(/(\d+[.,]\d{2})/)||(lines[i+1]&&lines[i+1].match(/(\d+[.,]\d{2})/));
-        if(tm)receiptTotal=parseFloat(tm[1].replace(',','.'));
-        break;
-      }
-      if(ign.test(l))continue;
-      const m=l.match(/^(.+?)\s+(-?\d+[.,]\d{2})(-)?(?:\s*(?:LEI|RON|[A-Z0-9%]{1,3}))?$/i);
-      if(m){
-        let pr=parseFloat(m[2].replace(',','.'));
-        if(m[3]==='-' || /discount|reducere|promotie|promoție/i.test(m[1]) || (i>0 && /discount|reducere|promotie|promoție/i.test(lines[i-1]))) pr=-Math.abs(pr);
-        if(pr<0 && found.length>0){
-          found[found.length-1].pr=Math.max(0,+(found[found.length-1].pr+pr).toFixed(2));
-          continue;
-        }
-        let rawLeft=m[1].trim();
-        let nm='';
-        if(!isQtyLine(rawLeft)){
-          nm=rawLeft.replace(/^\d+[.,]\d+\s*(?:buc|kg|g|l|ml)\b/gi,'').replace(/\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d{2}/gi,'').replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
-        }
-        if((nm.length<3 || /^\d+$/.test(nm)) && i+1<lines.length && !stopRe.test(lines[i+1]) && !ign.test(lines[i+1]) && !/\d+[.,]\d{2}/.test(lines[i+1])){
-          nm=lines[i+1].replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
-          i++;
-        } else if((nm.length<3 || /^\d+$/.test(nm)) && i>0 && !ign.test(lines[i-1]) && !isQtyLine(lines[i-1]) && !/\d+[.,]\d{2}/.test(lines[i-1])){
-          nm=lines[i-1].replace(/[^a-zA-ZăâîșțĂÂÎȘȚ0-9\s.-]/g,'').trim();
-        }
-        if(nm.length>=2&&pr>0&&pr<5000){
-          const cat=/garantie|garanție|sgr|returo/i.test(nm)&&CATS.includes('Mâncare')?'Mâncare':guessCat(nm);
-          found.push({nm,pr,cat});
-        }
-      }
-    }
-    st.textContent='';document.getElementById('sBox').innerHTML='';
-    if(found.length)found.forEach(x=>addR(x.nm,x.pr.toFixed(2),x.cat));else addR('','',CATS[0]||'Altele');
-    updTot();
-    if(receiptTotal!==null)document.getElementById('sTot').textContent+=` (Pe bon: ${receiptTotal.toFixed(2)} LEI)`;
-    document.getElementById('sMod').style.display='block';
-  }catch(err){st.textContent='Eroare: '+(err.message||err);}e.target.value='';
-}
-  
-  
-document.getElementById('rCam').onchange=processReceipt;
-document.getElementById('rGal').onchange=processReceipt;
-function addR(n,p,cat){
-  const selCat=cat||CATS[0]||'Altele';
-  const d=document.createElement('div');d.className='srow';
-  const opts=CATS.map(c=>`<option value="${c.replace(/"/g,'&quot;')}" ${c===selCat?'selected':''}>${c}</option>`).join('');
-  d.innerHTML=`<input class="sn" placeholder="Produs" value="${n.replace(/"/g,'&quot;')}"><select class="sc">${opts}</select><input class="sp" type="number" step="0.01" placeholder="Preț" value="${p}" oninput="updTot()"><button class="del" onclick="this.parentElement.remove();updTot()">✕</button>`;
-  document.getElementById('sBox').appendChild(d);
-}
-function updTot(){let t=0;document.querySelectorAll('.sp').forEach(i=>{const v=parseFloat(i.value);if(!isNaN(v))t+=v;});document.getElementById('sTot').textContent='Total: '+t.toFixed(2)+' LEI';}
-function saveScan(){
-  const dVal=document.getElementById('sDate').value;
-  const isoDate=dVal?new Date(dVal+'T12:00:00').toISOString():new Date().toISOString();
-  let ok=0;
-  document.querySelectorAll('.srow').forEach((r,i)=>{const n=r.querySelector('.sn').value.trim(),p=parseFloat(r.querySelector('.sp').value),c=r.querySelector('.sc').value;if(n&&!isNaN(p)&&p>0){txs.unshift({id:Date.now()+i+Math.random(),type:'expense',name:n,amount:p,cat:c,date:isoDate});ok++;}});
-  if(!ok)return alert('Niciun produs valid!');closeM('sMod');save();
-}
-
-async function expBk(){
-  const d=new Date(),fn='backup_buget_'+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()+'.txt';
-  const dt=JSON.stringify({txs,cats:CATS,recs,monthlyLimit},null,2);
-  if(window.NativeApp&&window.NativeApp.saveToDownloads){alert(window.NativeApp.saveToDownloads(fn,dt));return;}
-  if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem){
-    try{
-      await window.Capacitor.Plugins.Filesystem.writeFile({path:fn,data:dt,directory:'DOCUMENTS',encoding:'utf8'});
-      alert(`✅ Backup salvat în Documents:\n${fn}`);return;
-    }catch(e){}
-  }
-  if(navigator.share){
-    try{
-      const file=new File([dt],fn,{type:'text/plain'});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:fn,files:[file]});return;}
-      await navigator.share({title:fn,text:dt});return;
-    }catch(e){}
-  }
-  try{
-    await navigator.clipboard.writeText(dt);
-    alert('📋 Backup-ul a fost copiat în Clipboard! Lipește-l în Notes sau Fișiere.');
-  }catch(e){
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dt],{type:'text/plain'}));a.download=fn;a.click();
-  }
-}
-
-document.getElementById('iFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const p=JSON.parse(ev.target.result);if(Array.isArray(p)){txs=p;save();alert('Restaurat ('+txs.length+')!');}else if(p&&Array.isArray(p.txs)){txs=p.txs;if(Array.isArray(p.cats)&&p.cats.length){CATS=p.cats;saveCats();}if(Array.isArray(p.recs)){recs=p.recs;saveRecs();}if(typeof p.monthlyLimit==='number'){monthlyLimit=p.monthlyLimit;localStorage.setItem('buget_limit',String(monthlyLimit));}save();alert('Restaurat ('+txs.length+')!');}}catch(er){alert('Fișier invalid!');}};r.readAsText(f,'UTF-8');e.target.value='';};
-
-fillCatSelect();
-draw();
-</script>
-</body>
-</html>
-
-                                                 
-                                                 
+    if(q){
+      const match=t.name.toLowerCase().includes(q)||(t.cat||'')
