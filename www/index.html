@@ -488,7 +488,7 @@ async function callOcrApi(dataUrl,apiKey,engine,lang){
   const res=await resp.json();
   const firstRes=Array.isArray(res?.ParsedResults)?res.ParsedResults.at(0):null;
   const rawErr=Array.isArray(res?.ErrorMessage)?res.ErrorMessage.join(' '):(res?.ErrorMessage||firstRes?.ErrorMessage||'');
-  return {txt:firstRes?.ParsedText||'',err:String(rawErr).trim()};
+  return {txt:firstRes?.ParsedText||'',err:String(rawErr).trim(),raw:JSON.stringify(res).slice(0,220)};
 }
 
 async function processReceipt(e){
@@ -500,7 +500,8 @@ async function processReceipt(e){
     const apiKey=localStorage.getItem('buget_ocr_key')||'helloworld';
     let out=await callOcrApi(dataUrl,apiKey,'2','auto');
     if(!out.txt){st.textContent='⏳ Reîncercare motor 1...';out=await callOcrApi(dataUrl,apiKey,'1','eng');}
-    const txt=out.txt;if(!txt)throw new Error(out.err||'Nu s-a detectat text pe bon.');
+    const txt=out.txt;if(!txt)throw new Error(out.err||out.raw||'Nu s-a detectat text pe bon.');
+    
     document.getElementById('sDate').value=detectReceiptDate(txt);
     document.getElementById('sStore').value=detectReceiptStore(txt);
     const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
