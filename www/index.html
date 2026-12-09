@@ -484,11 +484,11 @@ async function callOcrApi(dataUrl,apiKey,engine,lang){
   const body=new URLSearchParams();
   body.append('base64Image',dataUrl);body.append('language',lang);body.append('isTable','true');body.append('OCREngine',engine);
   const url='https://api.'+'ocr.space/parse/image';
-  const resp=await fetch(url,{method:'POST',headers:{'apikey':apiKey,'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
+  const resp=await fetch(url,{method:'POST',headers:{'apikey':apiKey.trim(),'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
   const res=await resp.json();
   const firstRes=Array.isArray(res?.ParsedResults)?res.ParsedResults.at(0):null;
-  const firstErr=Array.isArray(res?.ErrorMessage)?res.ErrorMessage.at(0):'';
-  return {txt:firstRes?.ParsedText||'',err:firstErr||''};
+  const rawErr=Array.isArray(res?.ErrorMessage)?res.ErrorMessage.join(' '):(res?.ErrorMessage||firstRes?.ErrorMessage||'');
+  return {txt:firstRes?.ParsedText||'',err:String(rawErr).trim()};
 }
 
 async function processReceipt(e){
