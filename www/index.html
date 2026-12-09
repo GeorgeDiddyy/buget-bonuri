@@ -504,7 +504,10 @@ async function processReceipt(e){
     if(!out.txt){st.textContent='⏳ Reîncercare mod simplu...';out=await callOcrApi(dataUrl,apiKey,'2','auto',false);}
     if(!out.txt){st.textContent='⏳ Reîncercare motor 1...';out=await callOcrApi(dataUrl,apiKey,'1','eng',true);}
     const txt=out.txt;if(!txt)throw new Error(out.err||out.raw||'Nu s-a detectat text pe bon.');
-    
+       document.getElementById('sDate').value=detectReceiptDate(txt);
+    document.getElementById('sStore').value=detectReceiptStore(txt);
+    const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  
     const stopRe=/^total\b|\btotal\s+lei\b|\btotal\s+ron\b|plata\s+card|numerar\b|rest\b|tva\s*%/i;
     const ign=/subtotal|sub-total|bon\s*fiscal|cif|cui|casa|ora|data|multumim|va mai|achitat|banca|pos\b|tid|mid|autorizare|pret\s*ron|fructe\s*\/|carne\s*\/|nonfood|^lei$/i;
     const isQtyLine=s=>/^\d+[.,]?\d*\s*(?:buc|kg|g|l|ml)?\s*[xX*]\s*\d+[.,]\d*$/i.test(s);
