@@ -482,7 +482,7 @@ function detectReceiptStore(txt){
 }
 async function callOcrApi(dataUrl,apiKey,engine,lang){
   const body=new URLSearchParams();
-  body.append('base64Image',dataUrl);body.append('language',lang);body.append('isTable','true');body.append('OCREngine',engine);
+  body.append('base64Image',dataUrl);body.append('language',lang);body.append('detectOrientation','true');body.append('OCREngine',engine);
   const url='https://api.'+'ocr.space/parse/image';
   const resp=await fetch(url,{method:'POST',headers:{'apikey':apiKey.trim(),'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
   const res=await resp.json();
