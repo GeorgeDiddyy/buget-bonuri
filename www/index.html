@@ -906,6 +906,249 @@ window.draw = function() {
 };
 
 if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
+// ==================== PARTEA 3: VENIT LUNA/AN + SELECTARE ZI/LUNA/AN + CHELTUIT ROSU & NET ALBASTRU ====================
+(function setupInteractiveStatsAndNetBar() {
+  let selDayStr = null;   // null = azi
+  let selMonthStr = null; // null = luna curentă
+  let selYearStr = null;  // null = anul curent
+
+  // 1. Adăugăm casetele „Venit Luna” și „Venit An” în dreapta Soldului Disponibil
+  const balEl = document.getElementById('bal');
+  if (balEl && !document.getElementById('balIncRow')) {
+    const rowWrap = document.createElement('div');
+    rowWrap.id = 'balIncRow';
+    rowWrap.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px;flex-wrap:wrap;';
+
+    balEl.style.margin = '0';
+    balEl.parentNode.insertBefore(rowWrap, balEl);
+    rowWrap.appendChild(balEl);
+
+    const incCards = document.createElement('div');
+    incCards.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:1;min-width:165px;';
+    incCards.innerHTML = `
+      <div class="st" style="padding:6px 4px;border-color:#065f46;background:#064e3b33;">
+        <small style="font-size:10px;color:#6ee7b7;margin-bottom:2px;">Venit Luna</small>
+        <b id="incM" style="font-size:12px;color:#34d399;">0.00 LEI</b>
+      </div>
+      <div class="st" style="padding:6px 4px;border-color:#065f46;background:#064e3b33;">
+        <small style="font-size:10px;color:#6ee7b7;margin-bottom:2px;">Venit An</small>
+        <b id="incY" style="font-size:12px;color:#34d399;">0.00 LEI</b>
+      </div>
+    `;
+    rowWrap.appendChild(incCards);
+  }
+
+  // 2. Facem cele 3 casete („Cheltuit Azi”, „Luna Curentă”, „Anul Curent”) apăsabile cu selector de dată/lună/an
+  const sDEl = document.getElementById('sD');
+  const sMEl = document.getElementById('sM');
+  const sYEl = document.getElementById('sY');
+
+  // Input-uri invizibile pentru calendar nativ Android
+  const createHiddenPicker = (type) => {
+    const inp = document.createElement('input');
+    inp.type = type;
+    inp.style.cssText = 'position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;top:30%;left:50%;';
+    document.body.appendChild(inp);
+    return inp;
+  };
+
+  const dayPicker = createHiddenPicker('date');
+  const monthPicker = createHiddenPicker('month');
+
+  // Casetă 1: Ziua (calendar nativ Android ca în poza ta!)
+  if (sDEl && sDEl.parentElement && !sDEl.parentElement.dataset.pickBound) {
+    const boxD = sDEl.parentElement;
+    boxD.dataset.pickBound = '1';
+    boxD.style.cursor = 'pointer';
+    boxD.title = 'Apasă pentru a alege o altă zi';
+
+    dayPicker.addEventListener('change', () => {
+      selDayStr = dayPicker.value || null; // dacă apeși ȘTERGE -> revine la Azi!
+      draw();
+      if (selDayStr) {
+        document.getElementById('qBox').value = selDayStr;
+        setPerFilter('all', document.querySelector('#perPills .pill'));
+      } else {
+        document.getElementById('qBox').value = '';
+        draw();
+      }
+    });
+
+    boxD.onclick = () => {
+      dayPicker.value = selDayStr || localDateStr();
+      if (typeof dayPicker.showPicker === 'function') dayPicker.showPicker();
+      else dayPicker.click();
+    };
+  }
+
+  // Casetă 2: Luna (selector lună nativ)
+  if (sMEl && sMEl.parentElement && !sMEl.parentElement.dataset.pickBound) {
+    const boxM = sMEl.parentElement;
+    boxM.dataset.pickBound = '1';
+    boxM.style.cursor = 'pointer';
+    boxM.title = 'Apasă pentru a alege o altă lună';
+
+    monthPicker.addEventListener('change', () => {
+      selMonthStr = monthPicker.value || null; // dacă apeși ȘTERGE -> revine la Luna Curentă!
+      draw();
+      if (selMonthStr) {
+        document.getElementById('qBox').value = selMonthStr;
+        setPerFilter('all', document.querySelector('#perPills .pill'));
+      } else {
+        document.getElementById('qBox').value = '';
+        draw();
+      }
+    });
+
+    boxM.onclick = () => {
+      monthPicker.value = selMonthStr || localDateStr().slice(0, 7);
+      if (typeof monthPicker.showPicker === 'function') monthPicker.showPicker();
+      else monthPicker.click();
+    };
+  }
+
+  // Casetă 3: Anul (selector rapid de an)
+  if (sYEl && sYEl.parentElement && !sYEl.parentElement.dataset.pickBound) {
+    const boxY = sYEl.parentElement;
+    boxY.dataset.pickBound = '1';
+    boxY.style.cursor = 'pointer';
+    boxY.title = 'Apasă pentru a alege alt an';
+
+    boxY.onclick = () => {
+      const curY = selYearStr || localDateStr().slice(0, 4);
+      const ans = prompt('Introdu anul dorit (ex: 2025, 2026) sau lasă gol pentru anul curent:', curY);
+      if (ans === null) return;
+      const cleanY = ans.trim();
+      if (/^\d{4}$/.test(cleanY)) {
+        selYearStr = cleanY;
+        document.getElementById('qBox').value = cleanY;
+        setPerFilter('all', document.querySelector('#perPills .pill'));
+      } else {
+        selYearStr = null;
+        document.getElementById('qBox').value = '';
+      }
+      draw();
+    };
+  }
+
+  // 3. Recalculăm statisticile pe ziua/luna/anul ales + colorăm Cheltuit cu ROȘU și adăugăm NET cu ALBASTRU
+  const _origDraw3 = window.draw;
+  window.draw = function() {
+    if (typeof _origDraw3 === 'function') _origDraw3();
+
+    const now = new Date();
+    const todayStr = localDateStr(now);
+    const curMonthStr = todayStr.slice(0, 7);
+    const curYearStr = todayStr.slice(0, 4);
+
+    const activeD = selDayStr || todayStr;
+    const activeM = selMonthStr || curMonthStr;
+    const activeY = selYearStr || curYearStr;
+
+    let expD = 0, expM = 0, expY = 0;
+    let incM = 0, incY = 0;
+
+    txs.forEach(t => {
+      const tLoc = localDateStr(new Date(t.date));
+      if (t.type === 'expense') {
+        if (tLoc === activeD) expD += t.amount;
+        if (tLoc.startsWith(activeM)) expM += t.amount;
+        if (tLoc.startsWith(activeY)) expY += t.amount;
+      } else if (t.type === 'income') {
+        if (tLoc.startsWith(activeM)) incM += t.amount;
+        if (tLoc.startsWith(activeY)) incY += t.amount;
+      }
+    });
+
+    // Actualizăm etichetele și sumele celor 3 casete de cheltuieli
+    if (sDEl) {
+      const lblD = sDEl.parentElement?.querySelector('small');
+      if (lblD) {
+        if (selDayStr) {
+          const [yy, mm, dd] = selDayStr.split('-');
+          lblD.textContent = `Ziua ${dd}.${mm}.${yy}`;
+          lblD.style.color = '#38bdf8';
+        } else {
+          lblD.textContent = 'Cheltuit Azi';
+          lblD.style.color = '#94a3b8';
+        }
+      }
+      sDEl.textContent = expD.toFixed(2) + ' LEI';
+    }
+
+    if (sMEl) {
+      const lblM = sMEl.parentElement?.querySelector('small');
+      if (lblM) {
+        if (selMonthStr) {
+          const [yy, mm] = selMonthStr.split('-');
+          lblM.textContent = `Luna ${mm}.${yy}`;
+          lblM.style.color = '#38bdf8';
+        } else {
+          lblM.textContent = 'Luna Curentă';
+          lblM.style.color = '#94a3b8';
+        }
+      }
+      sMEl.textContent = expM.toFixed(2) + ' LEI';
+    }
+
+    if (sYEl) {
+      const lblY = sYEl.parentElement?.querySelector('small');
+      if (lblY) {
+        if (selYearStr) {
+          lblY.textContent = `Anul ${selYearStr}`;
+          lblY.style.color = '#38bdf8';
+        } else {
+          lblY.textContent = 'Anul Curent';
+          lblY.style.color = '#94a3b8';
+        }
+      }
+      sYEl.textContent = expY.toFixed(2) + ' LEI';
+    }
+
+    // Actualizăm Venit Luna & Venit An
+    const incMEl = document.getElementById('incM');
+    const incYEl = document.getElementById('incY');
+    if (incMEl) {
+      const lM = incMEl.parentElement?.querySelector('small');
+      if (lM) lM.textContent = selMonthStr ? `Venit ${selMonthStr.split('-').reverse().join('.')}` : 'Venit Luna';
+      incMEl.textContent = incM.toFixed(2) + ' LEI';
+    }
+    if (incYEl) {
+      const lY = incYEl.parentElement?.querySelector('small');
+      if (lY) lY.textContent = selYearStr ? `Venit ${selYearStr}` : 'Venit An';
+      incYEl.textContent = incY.toFixed(2) + ' LEI';
+    }
+
+    // Actualizăm bara de sumar de jos (#qSum): Cheltuit cu ROȘU și Net cu ALBASTRU
+    const qSumEl = document.getElementById('qSum');
+    if (qSumEl && qSumEl.style.display !== 'none') {
+      const f = typeof getFilteredTxs === 'function' ? getFilteredTxs() : [];
+      const q = (document.getElementById('qBox')?.value || '').trim();
+      let qExp = 0, qInc = 0, expList = [];
+      f.forEach(t => {
+        if (t.type === 'income') qInc += t.amount;
+        else { qExp += t.amount; expList.push(t.amount); }
+      });
+      const qNet = qInc - qExp;
+      let extra = '';
+      if (q && expList.length > 0) {
+        const avg = qExp / expList.length, mn = Math.min(...expList), mx = Math.max(...expList);
+        extra = `<div style="color:#94a3b8;font-size:11px;margin-top:4px">Medie: <b style="color:#e2e8f0">${avg.toFixed(2)}</b> • Min: <b style="color:#34d399">${mn.toFixed(2)}</b> • Max: <b style="color:#f87171">${mx.toFixed(2)} LEI</b></div>`;
+      }
+      qSumEl.innerHTML =
+        `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">` +
+          `<span>Găsite: <b style="color:#fff">${f.length}</b></span>` +
+          `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">` +
+            (qInc > 0 ? `<b style="color:#34d399">+${qInc.toFixed(2)}</b>` : '') +
+            `<b style="color:#f87171">Cheltuit: ${qExp.toFixed(2)} LEI</b>` +
+            `<b style="color:#38bdf8;background:#1e293b;padding:2px 6px;border-radius:6px;border:1px solid #334155">Net: ${qNet >= 0 ? '+' : ''}${qNet.toFixed(2)} LEI</b>` +
+          `</div>` +
+        `</div>${extra}`;
+    }
+  };
+
+  draw();
+})();
 
 </script>
 </body>
