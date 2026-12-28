@@ -1068,17 +1068,26 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
     document.getElementById('btnResetYearCur').onclick = () => applyPeriodSelection(null, null, null);
   };
 
-  // Legăm click-ul pe TOATE cele 5 casete (Cheltuit Azi, Luna, An + Venit Luna, Venit An)
+    // Legăm click-ul garantat pe TOATE cele 5 casete (Cheltuit Azi, Luna, An + Venit Luna, Venit An)
+  ['nativeDayOverlay', 'nativeMonthOverlay'].forEach(oldId => {
+    const oldEl = document.getElementById(oldId);
+    if (oldEl) oldEl.remove();
+  });
+
   const sDEl = document.getElementById('sD');
   const sMEl = document.getElementById('sM');
   const sYEl = document.getElementById('sY');
-  if (sDEl && sDEl.parentElement) { sDEl.parentElement.style.cursor = 'pointer'; sDEl.parentElement.onclick = openDaySelector; }
-  if (sMEl && sMEl.parentElement) { sMEl.parentElement.style.cursor = 'pointer'; sMEl.parentElement.onclick = openMonthSelector; }
-  if (sYEl && sYEl.parentElement) { sYEl.parentElement.style.cursor = 'pointer'; sYEl.parentElement.onclick = openYearSelector; }
-  const boxIncM = document.getElementById('boxIncM');
-  const boxIncY = document.getElementById('boxIncY');
-  if (boxIncM) boxIncM.onclick = openMonthSelector;
-  if (boxIncY) boxIncY.onclick = openYearSelector;
+  [sDEl, sMEl, sYEl].forEach(el => {
+    if (el && el.parentElement) el.parentElement.style.cursor = 'pointer';
+  });
+
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest('.st');
+    if (!card) return;
+    if (card.querySelector('#sD')) openDaySelector();
+    else if (card.querySelector('#sM') || card.id === 'boxIncM') openMonthSelector();
+    else if (card.querySelector('#sY') || card.id === 'boxIncY') openYearSelector();
+  });
 
   const _origSetPer = window.setPerFilter;
   window.setPerFilter = function(p, btn) {
