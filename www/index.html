@@ -906,19 +906,22 @@ window.draw = function() {
 };
 
 if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
-// ==================== PARTEA 3: VENIT LUNA/AN + SELECTARE ZI/LUNA/AN + CHELTUIT ROSU & NET ALBASTRU ====================
-(function setupInteractiveStatsAndNetBar() {
-  let selDayStr = null;   // null = azi
-  let selMonthStr = null; // null = luna curentă
-  let selYearStr = null;  // null = anul curent
 
-  // 1. Adăugăm casetele „Venit Luna” și „Venit An” în dreapta Soldului Disponibil
+// ==================== PARTEA 3: SELECTARE 100% FUNCTIONALA PE ZI, LUNA SI AN (CHELTUIELI & VENITURI) ====================
+(function setupInteractiveStatsAndNetBar() {
+  let selDayStr = null;
+  let selMonthStr = null;
+  let selYearStr = null;
+
+  const RO_M_SHORT = ['Ian','Feb','Mar','Apr','Mai','Iun','Iul','Aug','Sep','Oct','Nov','Dec'];
+  const RO_M_FULL = ['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+
+  // 1. Casetele „Venit Luna” și „Venit An” în dreapta Soldului Disponibil
   const balEl = document.getElementById('bal');
   if (balEl && !document.getElementById('balIncRow')) {
     const rowWrap = document.createElement('div');
     rowWrap.id = 'balIncRow';
     rowWrap.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px;flex-wrap:wrap;';
-
     balEl.style.margin = '0';
     balEl.parentNode.insertBefore(rowWrap, balEl);
     rowWrap.appendChild(balEl);
@@ -926,11 +929,11 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
     const incCards = document.createElement('div');
     incCards.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:1;min-width:165px;';
     incCards.innerHTML = `
-      <div class="st" style="padding:6px 4px;border-color:#065f46;background:#064e3b33;">
+      <div id="boxIncM" class="st" style="padding:6px 4px;border-color:#065f46;background:#064e3b33;cursor:pointer;">
         <small style="font-size:10px;color:#6ee7b7;margin-bottom:2px;">Venit Luna</small>
         <b id="incM" style="font-size:12px;color:#34d399;">0.00 LEI</b>
       </div>
-      <div class="st" style="padding:6px 4px;border-color:#065f46;background:#064e3b33;">
+      <div id="boxIncY" class="st" style="padding:6px 4px;border-color:#065f46;background:#064e3b33;cursor:pointer;">
         <small style="font-size:10px;color:#6ee7b7;margin-bottom:2px;">Venit An</small>
         <b id="incY" style="font-size:12px;color:#34d399;">0.00 LEI</b>
       </div>
@@ -938,116 +941,170 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
     rowWrap.appendChild(incCards);
   }
 
-  // 2. Facem cele 3 casete („Cheltuit Azi”, „Luna Curentă”, „Anul Curent”) apăsabile cu selector de dată/lună/an
+  // 2. Modal universal propriu pentru alegerea Zilei / Lunii / Anului (funcționează 100% pe Android!)
+  let pickModal = document.getElementById('customPeriodModal');
+  if (!pickModal) {
+    pickModal = document.createElement('div');
+    pickModal.id = 'customPeriodModal';
+    pickModal.className = 'mod';
+    pickModal.innerHTML = `<div class="mbox" id="customPeriodBox" style="max-width:380px;"></div>`;
+    pickModal.onclick = (e) => { if (e.target === pickModal) pickModal.style.display = 'none'; };
+    document.body.appendChild(pickModal);
+  }
+
+  const applyPeriodSelection = (dStr, mStr, yStr) => {
+    selDayStr = dStr;
+    selMonthStr = mStr;
+    selYearStr = yStr;
+    pickModal.style.display = 'none';
+    if (dStr || mStr || yStr) {
+      perFilter = 'all';
+      document.querySelectorAll('#perPills .pill').forEach(x => x.classList.remove('act'));
+    }
+    draw();
+  };
+
+  const openDaySelector = () => {
+    const box = document.getElementById('customPeriodBox');
+    const curD = selDayStr || localDateStr();
+    // Colectăm zilele recente + zilele în care există tranzacții
+    const daySet = new Set([localDateStr(), curD]);
+    txs.forEach(t => daySet.add(localDateStr(new Date(t.date))));
+    const recentDays = Array.from(daySet).sort((a, b) => b.localeCompare(a)).slice(0, 18);
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">📅 Alege Ziua</h3>
+        <button class="ibtn" onclick="document.getElementById('customPeriodModal').style.display='none'">✕</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <input id="manualDayInput" type="date" value="${curD}" style="flex:1;padding:9px;font-size:14px;">
+        <button id="btnConfirmManualDay" style="background:#10b981;padding:9px 14px;font-size:13px;">Alege</button>
+      </div>
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Sau apasă direct pe o zi cu tranzacții:</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:210px;overflow-y:auto;margin-bottom:10px;">
+        ${recentDays.map(d => {
+          const [yy, mm, dd] = d.split('-');
+          const act = d === curD;
+          return `<button type="button" class="day-chip" data-d="${d}" style="padding:8px 4px;font-size:12px;border-radius:9px;background:${act ? '#0284c7' : '#0f172a'};border:1px solid ${act ? '#38bdf8' : '#334155'};">${dd}.${mm}.${yy.slice(2)}</button>`;
+        }).join('')}
+      </div>
+      <button id="btnResetDayToday" style="background:#334155;width:100%;padding:9px;font-size:13px;">↺ Revino la Azi</button>
+    `;
+    pickModal.style.display = 'block';
+
+    document.getElementById('btnConfirmManualDay').onclick = () => {
+      const v = document.getElementById('manualDayInput').value;
+      applyPeriodSelection(v || null, null, null);
+    };
+    box.querySelectorAll('.day-chip').forEach(b => {
+      b.onclick = () => applyPeriodSelection(b.dataset.d, null, null);
+    });
+    document.getElementById('btnResetDayToday').onclick = () => applyPeriodSelection(null, null, null);
+  };
+  const openMonthSelector = () => {
+    const box = document.getElementById('customPeriodBox');
+    const baseM = selMonthStr || localDateStr().slice(0, 7);
+    let viewYear = parseInt(baseM.split('-')[0], 10) || new Date().getFullYear();
+
+    const renderMonthGrid = () => {
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:16px;">🗓 Alege Luna</h3>
+          <button class="ibtn" onclick="document.getElementById('customPeriodModal').style.display='none'">✕</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:6px 10px;border-radius:10px;border:1px solid #334155;margin-bottom:10px;">
+          <button id="btnPrevMY" class="ibtn" style="padding:6px 12px;">◀</button>
+          <b style="font-size:15px;color:#38bdf8;">${viewYear}</b>
+          <button id="btnNextMY" class="ibtn" style="padding:6px 12px;">▶</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+          ${RO_M_SHORT.map((lbl, idx) => {
+            const mKey = `${viewYear}-${String(idx + 1).padStart(2, '0')}`;
+            const act = mKey === baseM;
+            return `<button type="button" class="m-chip" data-m="${mKey}" style="padding:10px 4px;font-size:13px;border-radius:10px;background:${act ? '#0284c7' : '#0f172a'};border:1px solid ${act ? '#38bdf8' : '#334155'};">${lbl}</button>`;
+          }).join('')}
+        </div>
+        <button id="btnResetMonthCur" style="background:#334155;width:100%;padding:9px;font-size:13px;">↺ Revino la Luna Curentă</button>
+      `;
+      document.getElementById('btnPrevMY').onclick = () => { viewYear--; renderMonthGrid(); };
+      document.getElementById('btnNextMY').onclick = () => { viewYear++; renderMonthGrid(); };
+      box.querySelectorAll('.m-chip').forEach(b => {
+        b.onclick = () => applyPeriodSelection(null, b.dataset.m, null);
+      });
+      document.getElementById('btnResetMonthCur').onclick = () => applyPeriodSelection(null, null, null);
+    };
+
+    renderMonthGrid();
+    pickModal.style.display = 'block';
+  };
+
+  const openYearSelector = () => {
+    const box = document.getElementById('customPeriodBox');
+    const curY = new Date().getFullYear();
+    const activeY = parseInt(selYearStr || String(curY), 10);
+    const ySet = new Set([curY - 2, curY - 1, curY, curY + 1]);
+    txs.forEach(t => ySet.add(new Date(t.date).getFullYear()));
+    const years = Array.from(ySet).sort((a, b) => b - a);
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:16px;">📆 Alege Anul</h3>
+        <button class="ibtn" onclick="document.getElementById('customPeriodModal').style.display='none'">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+        ${years.map(y => {
+          const act = y === activeY;
+          return `<button type="button" class="y-chip" data-y="${y}" style="padding:11px 4px;font-size:14px;border-radius:10px;background:${act ? '#0284c7' : '#0f172a'};border:1px solid ${act ? '#38bdf8' : '#334155'};">${y}</button>`;
+        }).join('')}
+      </div>
+      <button id="btnResetYearCur" style="background:#334155;width:100%;padding:9px;font-size:13px;">↺ Revino la Anul Curent</button>
+    `;
+    pickModal.style.display = 'block';
+
+    box.querySelectorAll('.y-chip').forEach(b => {
+      b.onclick = () => applyPeriodSelection(null, null, b.dataset.y);
+    });
+    document.getElementById('btnResetYearCur').onclick = () => applyPeriodSelection(null, null, null);
+  };
+
+  // Legăm click-ul pe TOATE cele 5 casete (Cheltuit Azi, Luna, An + Venit Luna, Venit An)
   const sDEl = document.getElementById('sD');
   const sMEl = document.getElementById('sM');
   const sYEl = document.getElementById('sY');
+  if (sDEl && sDEl.parentElement) { sDEl.parentElement.style.cursor = 'pointer'; sDEl.parentElement.onclick = openDaySelector; }
+  if (sMEl && sMEl.parentElement) { sMEl.parentElement.style.cursor = 'pointer'; sMEl.parentElement.onclick = openMonthSelector; }
+  if (sYEl && sYEl.parentElement) { sYEl.parentElement.style.cursor = 'pointer'; sYEl.parentElement.onclick = openYearSelector; }
+  const boxIncM = document.getElementById('boxIncM');
+  const boxIncY = document.getElementById('boxIncY');
+  if (boxIncM) boxIncM.onclick = openMonthSelector;
+  if (boxIncY) boxIncY.onclick = openYearSelector;
 
-  // Input-uri invizibile pentru calendar nativ Android
-  const createHiddenPicker = (type) => {
-    const inp = document.createElement('input');
-    inp.type = type;
-    inp.style.cssText = 'position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;top:30%;left:50%;';
-    document.body.appendChild(inp);
-    return inp;
+  const _origSetPer = window.setPerFilter;
+  window.setPerFilter = function(p, btn) {
+    selDayStr = null; selMonthStr = null; selYearStr = null;
+    if (typeof _origSetPer === 'function') _origSetPer(p, btn);
   };
 
-  const dayPicker = createHiddenPicker('date');
-  const monthPicker = createHiddenPicker('month');
+  const _origGetFiltered3 = window.getFilteredTxs;
+  window.getFilteredTxs = function() {
+    let list = typeof _origGetFiltered3 === 'function' ? _origGetFiltered3() : [...txs];
+    if (selDayStr) list = list.filter(t => localDateStr(new Date(t.date)) === selDayStr);
+    else if (selMonthStr) list = list.filter(t => localDateStr(new Date(t.date)).startsWith(selMonthStr));
+    else if (selYearStr) list = list.filter(t => localDateStr(new Date(t.date)).startsWith(selYearStr));
+    return list;
+  };
 
-  // Casetă 1: Ziua (calendar nativ Android ca în poza ta!)
-  if (sDEl && sDEl.parentElement && !sDEl.parentElement.dataset.pickBound) {
-    const boxD = sDEl.parentElement;
-    boxD.dataset.pickBound = '1';
-    boxD.style.cursor = 'pointer';
-    boxD.title = 'Apasă pentru a alege o altă zi';
-
-    dayPicker.addEventListener('change', () => {
-      selDayStr = dayPicker.value || null; // dacă apeși ȘTERGE -> revine la Azi!
-      draw();
-      if (selDayStr) {
-        document.getElementById('qBox').value = selDayStr;
-        setPerFilter('all', document.querySelector('#perPills .pill'));
-      } else {
-        document.getElementById('qBox').value = '';
-        draw();
-      }
-    });
-
-    boxD.onclick = () => {
-      dayPicker.value = selDayStr || localDateStr();
-      if (typeof dayPicker.showPicker === 'function') dayPicker.showPicker();
-      else dayPicker.click();
-    };
-  }
-
-  // Casetă 2: Luna (selector lună nativ)
-  if (sMEl && sMEl.parentElement && !sMEl.parentElement.dataset.pickBound) {
-    const boxM = sMEl.parentElement;
-    boxM.dataset.pickBound = '1';
-    boxM.style.cursor = 'pointer';
-    boxM.title = 'Apasă pentru a alege o altă lună';
-
-    monthPicker.addEventListener('change', () => {
-      selMonthStr = monthPicker.value || null; // dacă apeși ȘTERGE -> revine la Luna Curentă!
-      draw();
-      if (selMonthStr) {
-        document.getElementById('qBox').value = selMonthStr;
-        setPerFilter('all', document.querySelector('#perPills .pill'));
-      } else {
-        document.getElementById('qBox').value = '';
-        draw();
-      }
-    });
-
-    boxM.onclick = () => {
-      monthPicker.value = selMonthStr || localDateStr().slice(0, 7);
-      if (typeof monthPicker.showPicker === 'function') monthPicker.showPicker();
-      else monthPicker.click();
-    };
-  }
-
-  // Casetă 3: Anul (selector rapid de an)
-  if (sYEl && sYEl.parentElement && !sYEl.parentElement.dataset.pickBound) {
-    const boxY = sYEl.parentElement;
-    boxY.dataset.pickBound = '1';
-    boxY.style.cursor = 'pointer';
-    boxY.title = 'Apasă pentru a alege alt an';
-
-    boxY.onclick = () => {
-      const curY = selYearStr || localDateStr().slice(0, 4);
-      const ans = prompt('Introdu anul dorit (ex: 2025, 2026) sau lasă gol pentru anul curent:', curY);
-      if (ans === null) return;
-      const cleanY = ans.trim();
-      if (/^\d{4}$/.test(cleanY)) {
-        selYearStr = cleanY;
-        document.getElementById('qBox').value = cleanY;
-        setPerFilter('all', document.querySelector('#perPills .pill'));
-      } else {
-        selYearStr = null;
-        document.getElementById('qBox').value = '';
-      }
-      draw();
-    };
-  }
-
-  // 3. Recalculăm statisticile pe ziua/luna/anul ales + colorăm Cheltuit cu ROȘU și adăugăm NET cu ALBASTRU
   const _origDraw3 = window.draw;
   window.draw = function() {
     if (typeof _origDraw3 === 'function') _origDraw3();
 
-    const now = new Date();
-    const todayStr = localDateStr(now);
-    const curMonthStr = todayStr.slice(0, 7);
-    const curYearStr = todayStr.slice(0, 4);
-
+    const todayStr = localDateStr(new Date());
     const activeD = selDayStr || todayStr;
-    const activeM = selMonthStr || curMonthStr;
-    const activeY = selYearStr || curYearStr;
+    const activeM = selMonthStr || (selDayStr ? selDayStr.slice(0, 7) : todayStr.slice(0, 7));
+    const activeY = selYearStr || (selMonthStr ? selMonthStr.slice(0, 4) : (selDayStr ? selDayStr.slice(0, 4) : todayStr.slice(0, 4)));
 
-    let expD = 0, expM = 0, expY = 0;
-    let incM = 0, incY = 0;
-
+    let expD = 0, expM = 0, expY = 0, incM = 0, incY = 0;
     txs.forEach(t => {
       const tLoc = localDateStr(new Date(t.date));
       if (t.type === 'expense') {
@@ -1060,52 +1117,21 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
       }
     });
 
-    // Actualizăm etichetele și sumele celor 3 casete de cheltuieli
     if (sDEl) {
       const lblD = sDEl.parentElement?.querySelector('small');
-      if (lblD) {
-        if (selDayStr) {
-          const [yy, mm, dd] = selDayStr.split('-');
-          lblD.textContent = `Ziua ${dd}.${mm}.${yy}`;
-          lblD.style.color = '#38bdf8';
-        } else {
-          lblD.textContent = 'Cheltuit Azi';
-          lblD.style.color = '#94a3b8';
-        }
-      }
+      if (lblD) { lblD.textContent = selDayStr ? `Ziua ${selDayStr.split('-').reverse().join('.')}` : 'Cheltuit Azi'; lblD.style.color = selDayStr ? '#38bdf8' : '#94a3b8'; }
       sDEl.textContent = expD.toFixed(2) + ' LEI';
     }
-
     if (sMEl) {
       const lblM = sMEl.parentElement?.querySelector('small');
-      if (lblM) {
-        if (selMonthStr) {
-          const [yy, mm] = selMonthStr.split('-');
-          lblM.textContent = `Luna ${mm}.${yy}`;
-          lblM.style.color = '#38bdf8';
-        } else {
-          lblM.textContent = 'Luna Curentă';
-          lblM.style.color = '#94a3b8';
-        }
-      }
+      if (lblM) { lblM.textContent = selMonthStr ? `Luna ${selMonthStr.split('-').reverse().join('.')}` : 'Luna Curentă'; lblM.style.color = selMonthStr ? '#38bdf8' : '#94a3b8'; }
       sMEl.textContent = expM.toFixed(2) + ' LEI';
     }
-
     if (sYEl) {
       const lblY = sYEl.parentElement?.querySelector('small');
-      if (lblY) {
-        if (selYearStr) {
-          lblY.textContent = `Anul ${selYearStr}`;
-          lblY.style.color = '#38bdf8';
-        } else {
-          lblY.textContent = 'Anul Curent';
-          lblY.style.color = '#94a3b8';
-        }
-      }
+      if (lblY) { lblY.textContent = selYearStr ? `Anul ${selYearStr}` : 'Anul Curent'; lblY.style.color = selYearStr ? '#38bdf8' : '#94a3b8'; }
       sYEl.textContent = expY.toFixed(2) + ' LEI';
     }
-
-    // Actualizăm Venit Luna & Venit An
     const incMEl = document.getElementById('incM');
     const incYEl = document.getElementById('incY');
     if (incMEl) {
@@ -1119,22 +1145,20 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
       incYEl.textContent = incY.toFixed(2) + ' LEI';
     }
 
-    // Actualizăm bara de sumar de jos (#qSum): Cheltuit cu ROȘU și Net cu ALBASTRU
     const qSumEl = document.getElementById('qSum');
-    if (qSumEl && qSumEl.style.display !== 'none') {
+    const q = (document.getElementById('qBox')?.value || '').trim();
+    const cf = document.getElementById('catFilterSel')?.value || 'all';
+    if (qSumEl && (q || perFilter !== 'all' || cf !== 'all' || selDayStr || selMonthStr || selYearStr)) {
       const f = typeof getFilteredTxs === 'function' ? getFilteredTxs() : [];
-      const q = (document.getElementById('qBox')?.value || '').trim();
       let qExp = 0, qInc = 0, expList = [];
-      f.forEach(t => {
-        if (t.type === 'income') qInc += t.amount;
-        else { qExp += t.amount; expList.push(t.amount); }
-      });
+      f.forEach(t => { if (t.type === 'income') qInc += t.amount; else { qExp += t.amount; expList.push(t.amount); } });
       const qNet = qInc - qExp;
       let extra = '';
       if (q && expList.length > 0) {
         const avg = qExp / expList.length, mn = Math.min(...expList), mx = Math.max(...expList);
         extra = `<div style="color:#94a3b8;font-size:11px;margin-top:4px">Medie: <b style="color:#e2e8f0">${avg.toFixed(2)}</b> • Min: <b style="color:#34d399">${mn.toFixed(2)}</b> • Max: <b style="color:#f87171">${mx.toFixed(2)} LEI</b></div>`;
       }
+      qSumEl.style.display = 'block';
       qSumEl.innerHTML =
         `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">` +
           `<span>Găsite: <b style="color:#fff">${f.length}</b></span>` +
@@ -1149,6 +1173,7 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
 
   draw();
 })();
+  
 
 </script>
 </body>
