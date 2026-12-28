@@ -1088,6 +1088,10 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
     const oldEl = document.getElementById(oldId);
     if (oldEl) oldEl.remove();
   });
+    document.querySelectorAll('input[type="date"], input[type="month"]').forEach(inp => {
+    if (!['mD', 'sDate', 'statMonthIn'].includes(inp.id)) inp.remove();
+  });
+  
 
   const sDEl = document.getElementById('sD');
   const sMEl = document.getElementById('sM');
