@@ -115,7 +115,7 @@ input,select{width:100%;padding:10px 11px;border-radius:10px;border:1px solid #4
   <button style="background:#0284c7;font-size:12px;padding:10px 6px" onclick="expBk()">⬇ Backup .txt</button>
   <button style="background:#0d9488;font-size:12px;padding:10px 6px" onclick="expCsv()">📊 Export Excel</button>
   <button style="background:#475569;font-size:12px;padding:10px 6px" onclick="document.getElementById('iFile').click()">⬆ Importă</button>
-  <input type="file" id="iFile" accept=".txt,.json" style="display:none">
+  <input type="file" id="iFile" accept=".txt,.json,.db,.sqlite,.sqlite3,*/*" style="display:none">
 </div>
 <div id="mMod" class="mod"><div class="mbox">
   <h3 id="mTit" style="margin-top:0">Adaugă</h3>
@@ -595,6 +595,159 @@ document.getElementById('iFile').onchange=e=>{const f=e.target.files?e.target.fi
 
 fillCatSelect();
 draw();
+  // ==================== IMPORT DIRECT BAZĂ DE DATE SQLITE MONEYWISE (.db) ====================
+(function setupMoneyWiseDbImporter() {
+    const SQL_BASE = ['https:/', 'cdn' + 'js.cloud' + 'flare.com', 'ajax', 'libs', 'sql.js', '1.10.3', ''].join('/');
+  
+    const MW_CAT_MAP = {
+    'groceries': 'Mâncare',
+    'eating out': 'Mâncare',
+    'bills': 'Facturi & Casă',
+    'utilities': 'Facturi & Casă',
+    'rent': 'Facturi & Casă',
+    'transportation': 'Transport & Auto',
+    'medical': 'Sănătate',
+    'insurance': 'Sănătate'
+  };
+
+  const loadSqlJsEngine = () => new Promise((resolve, reject) => {
+    if (window.initSqlJs) return resolve(window.initSqlJs);
+    const sc = document.createElement('script');
+    sc.src = SQL_BASE + 'sql-wasm.js';
+    sc.onload = () => window.initSqlJs ? resolve(window.initSqlJs) : reject(new Error('sql.js nu s-a inițializat'));
+    sc.onerror = () => reject(new Error('Nu s-a putut încărca motorul SQLite (verifică internetul la import).'));
+    document.head.appendChild(sc);
+  });
+
+  const fileInput = document.getElementById('iFile');
+  if (!fileInput) return;
+
+  const origOnChange = fileInput.onchange;
+  fileInput.onchange = async function(e) {
+    const f = e.target.files ? e.target.files.item(0) : null;
+    if (!f) return;
+
+    const headBuf = await f.slice(0, 16).arrayBuffer();
+    const headTxt = new TextDecoder().decode(headBuf);
+
+    if (!headTxt.startsWith('SQLite format 3')) {
+      if (typeof origOnChange === 'function') origOnChange.call(this, e);
+      return;
+    }
+
+    const st = document.getElementById('stMsg');
+    if (st) st.textContent = '⏳ Se citește baza de date MoneyWise...';
+
+    try {
+      const initSqlJs = await loadSqlJsEngine();
+      const SQL = await initSqlJs({
+        locateFile: file => SQL_BASE + file
+      });
+
+      const buf = await f.arrayBuffer();
+      const db = new SQL.Database(new Uint8Array(buf));
+
+      const catNames = {};
+      try {
+        const resC = db.exec('SELECT _ID, name FROM categories');
+        if (resC[0]) resC[0].values.forEach(([id, name]) => { catNames[id] = String(name || '').trim(); });
+      } catch (err) {}
+
+      const subCatNames = {};
+      try {
+        const resSC = db.exec('SELECT _ID, name FROM sub_categories');
+        if (resSC[0]) resSC[0].values.forEach(([id, name]) => { subCatNames[id] = String(name || '').trim(); });
+      } catch (err) {}
+
+      const accNames = {};
+      try {
+        const resA = db.exec('SELECT _ID, name FROM accounts');
+        if (resA[0]) resA[0].values.forEach(([id, name]) => { accNames[id] = String(name || '').trim(); });
+      } catch (err) {}
+
+      const resTx = db.exec('SELECT _ID, year, month, day, category, expense, amount, is_expense, account_id, note, date, sub_category, transfer_id FROM transactions');
+      if (!resTx[0] || !resTx[0].values.length) {
+        db.close();
+        if (st) st.textContent = '';
+        return alert('Baza MoneyWise nu conține tranzacții.');
+      }
+
+      const replaceExisting = confirm(
+        `Am găsit ${resTx[0].values.length} tranzacții în MoneyWise!\n\n` +
+        `• Apasă OK pentru a le ADĂUGA peste tranzacțiile tale actuale (fără duplicate).\n` +
+        `• Apasă Anulează dacă vrei să ÎNLOCUIEȘTI complet lista actuală.`
+      );
+
+      let targetList = replaceExisting ? [...txs] : [];
+      const existingMwIds = new Set(targetList.map(x => x.mwId).filter(Boolean));
+      let addedCount = 0;
+
+      resTx[0].values.forEach(row => {
+        const [mwId, yr, mo, dy, catId, expName, rawAmt, isExp, accId, note, tsDate, subCatId] = row;
+        if (existingMwIds.has(mwId)) return;
+
+        const amt = Math.abs(parseFloat(rawAmt) || 0);
+        if (amt <= 0) return;
+
+        const rawCat = catNames[catId] || '';
+        const rawSub = subCatNames[subCatId] || '';
+        const type = Number(isExp) === 0 ? 'income' : 'expense';
+
+        let mappedCat = 'Venit';
+        if (type === 'expense') {
+          const lowCat = rawCat.toLowerCase();
+          if (MW_CAT_MAP[lowCat]) {
+            mappedCat = MW_CAT_MAP[lowCat];
+          } else if (rawCat && lowCat !== 'uncategorized') {
+            mappedCat = rawCat;
+            if (!CATS.includes(mappedCat)) CATS.push(mappedCat);
+          } else {
+            mappedCat = guessCat(String(expName || note || ''));
+          }
+        }
+
+        let isoDate = new Date().toISOString();
+        if (tsDate && Number(tsDate) > 100000000) {
+          isoDate = new Date(Number(tsDate)).toISOString();
+        } else if (yr && mo && dy) {
+          const dStr = `${yr}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}T12:00:00`;
+          isoDate = new Date(dStr).toISOString();
+        }
+
+        const cleanName = String(expName || '').trim() || rawSub || rawCat || (type === 'income' ? 'Venit MoneyWise' : 'Cheltuială MoneyWise');
+        const infoParts = [];
+        if (rawSub && rawSub !== cleanName) infoParts.push(rawSub);
+        if (note && String(note).trim()) infoParts.push(String(note).trim());
+        if (accNames[accId]) infoParts.push(accNames[accId]);
+
+        targetList.push({
+          id: Date.now() + mwId + Math.random(),
+          mwId: mwId,
+          type: type,
+          name: cleanName,
+          amount: amt,
+          cat: mappedCat,
+          store: type === 'expense' ? infoParts.join(' • ') : '',
+          date: isoDate
+        });
+        addedCount++;
+      });
+
+      db.close();
+      saveCats();
+      txs = targetList.sort((a, b) => new Date(b.date) - new Date(a.date));
+      save();
+
+      if (st) st.textContent = '';
+      alert(`✅ Import MoneyWise reușit!\n\nAu fost importate ${addedCount} tranzacții noi (total în aplicație: ${txs.length}).`);
+    } catch (err) {
+      if (st) st.textContent = '';
+      alert('Eroare la citirea fișierului MoneyWise: ' + (err.message || err));
+    }
+    e.target.value = '';
+  };
+})();
+
 </script>
 </body>
 </html>
