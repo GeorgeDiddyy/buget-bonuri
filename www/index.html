@@ -964,44 +964,59 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
     draw();
   };
 
-  const openDaySelector = () => {
+    const openDaySelector = () => {
     const box = document.getElementById('customPeriodBox');
-    const curD = selDayStr || localDateStr();
-    // Colectăm zilele recente + zilele în care există tranzacții
-    const daySet = new Set([localDateStr(), curD]);
-    txs.forEach(t => daySet.add(localDateStr(new Date(t.date))));
-    const recentDays = Array.from(daySet).sort((a, b) => b.localeCompare(a)).slice(0, 18);
+    const baseD = selDayStr || localDateStr();
+    let [vY, vM] = baseD.split('-').map(Number);
 
-    box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;font-size:16px;">📅 Alege Ziua</h3>
-        <button class="ibtn" onclick="document.getElementById('customPeriodModal').style.display='none'">✕</button>
-      </div>
-      <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <input id="manualDayInput" type="date" value="${curD}" style="flex:1;padding:9px;font-size:14px;">
-        <button id="btnConfirmManualDay" style="background:#10b981;padding:9px 14px;font-size:13px;">Alege</button>
-      </div>
-      <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Sau apasă direct pe o zi cu tranzacții:</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:210px;overflow-y:auto;margin-bottom:10px;">
-        ${recentDays.map(d => {
-          const [yy, mm, dd] = d.split('-');
-          const act = d === curD;
-          return `<button type="button" class="day-chip" data-d="${d}" style="padding:8px 4px;font-size:12px;border-radius:9px;background:${act ? '#0284c7' : '#0f172a'};border:1px solid ${act ? '#38bdf8' : '#334155'};">${dd}.${mm}.${yy.slice(2)}</button>`;
-        }).join('')}
-      </div>
-      <button id="btnResetDayToday" style="background:#334155;width:100%;padding:9px;font-size:13px;">↺ Revino la Azi</button>
-    `;
-    pickModal.style.display = 'block';
+    const renderDayGrid = () => {
+      const daysInMonth = new Date(vY, vM, 0).getDate();
+      const txDays = new Set(
+        txs
+          .map(t => localDateStr(new Date(t.date)))
+          .filter(d => d.startsWith(`${vY}-${String(vM).padStart(2, '0')}`))
+      );
 
-    document.getElementById('btnConfirmManualDay').onclick = () => {
-      const v = document.getElementById('manualDayInput').value;
-      applyPeriodSelection(v || null, null, null);
+      let cells = '';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dKey = `${vY}-${String(vM).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const act = dKey === baseD;
+        const hasTx = txDays.has(dKey);
+        cells += `<button type="button" class="day-chip" data-d="${dKey}" style="padding:8px 2px;font-size:12px;border-radius:8px;background:${act ? '#0284c7' : (hasTx ? '#1e293b' : '#0f172a')};border:1px solid ${act ? '#38bdf8' : (hasTx ? '#475569' : '#1e293b')};color:${hasTx || act ? '#fff' : '#64748b'};">${d}</button>`;
+      }
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:16px;">📅 Alege Ziua</h3>
+          <button class="ibtn" onclick="document.getElementById('customPeriodModal').style.display='none'">✕</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:6px 10px;border-radius:10px;border:1px solid #334155;margin-bottom:10px;">
+          <button id="btnPrevDY" class="ibtn" style="padding:6px 12px;">◀</button>
+          <b style="font-size:14px;color:#38bdf8;">${RO_M_FULL[vM - 1]} ${vY}</b>
+          <button id="btnNextDY" class="ibtn" style="padding:6px 12px;">▶</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:10px;">
+          ${cells}
+        </div>
+        <button id="btnResetDayToday" style="background:#334155;width:100%;padding:9px;font-size:13px;">↺ Revino la Azi</button>
+      `;
+
+      document.getElementById('btnPrevDY').onclick = () => {
+        vM--; if (vM < 1) { vM = 12; vY--; } renderDayGrid();
+      };
+      document.getElementById('btnNextDY').onclick = () => {
+        vM++; if (vM > 12) { vM = 1; vY++; } renderDayGrid();
+      };
+      box.querySelectorAll('.day-chip').forEach(b => {
+        b.onclick = () => applyPeriodSelection(b.dataset.d, null, null);
+      });
+      document.getElementById('btnResetDayToday').onclick = () => applyPeriodSelection(null, null, null);
     };
-    box.querySelectorAll('.day-chip').forEach(b => {
-      b.onclick = () => applyPeriodSelection(b.dataset.d, null, null);
-    });
-    document.getElementById('btnResetDayToday').onclick = () => applyPeriodSelection(null, null, null);
+
+    renderDayGrid();
+    pickModal.style.display = 'block';
   };
+
   const openMonthSelector = () => {
     const box = document.getElementById('customPeriodBox');
     const baseM = selMonthStr || localDateStr().slice(0, 7);
