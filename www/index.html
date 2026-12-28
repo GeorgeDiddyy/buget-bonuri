@@ -897,13 +897,23 @@ window.renderCatStats = function() {
 const _origDraw2 = window.draw;
 window.draw = function() {
   if (typeof _origDraw2 === 'function') _origDraw2();
-  const balTxt = document.getElementById('bal')?.textContent || '0.00 LEI';
-  const monthExpTxt = document.getElementById('sM')?.textContent || '0.00 LEI';
+  const curM = localDateStr(new Date()).slice(0, 7);
+  let mExp = 0, mInc = 0;
+  txs.forEach(t => {
+    if (localDateStr(new Date(t.date)).startsWith(curM)) {
+      if (t.type === 'income') mInc += t.amount;
+      else mExp += t.amount;
+    }
+  });
+  const mNet = mInc - mExp;
+  const expStr = mExp.toFixed(2) + ' LEI';
+  const netStr = (mNet >= 0 ? '+' : '') + mNet.toFixed(2) + ' LEI';
   if (window.NativeApp) {
-    if (typeof window.NativeApp.updateWidgets === 'function') window.NativeApp.updateWidgets(balTxt, monthExpTxt);
-    else if (typeof window.NativeApp.updateWidget === 'function') window.NativeApp.updateWidget(balTxt);
+    if (typeof window.NativeApp.updateWidgets === 'function') window.NativeApp.updateWidgets(netStr, expStr);
+    else if (typeof window.NativeApp.updateWidget === 'function') window.NativeApp.updateWidget(netStr);
   }
 };
+
 
 if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
 
