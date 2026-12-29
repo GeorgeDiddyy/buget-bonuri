@@ -1224,6 +1224,81 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
 
   draw();
 })();
+// ==================== PARTEA 4: BUTON FILTRU 📅 LÂNGĂ „ANUL” PENTRU ALEGERE ZI / LUNĂ / AN ====================
+(function setupFilterIconNextToYear() {
+  const pillsRow = document.getElementById('perPills');
+  if (!pillsRow || document.getElementById('btnFilterPeriodIcon')) return;
+
+  pillsRow.style.display = 'flex';
+  pillsRow.style.alignItems = 'center';
+  pillsRow.style.gap = '4px';
+  pillsRow.style.flexWrap = 'nowrap';
+
+  // Compactăm ușor pill-urile ca să încapă comod și butonul 📅 lângă „Anul”
+  Array.from(pillsRow.querySelectorAll('.pill')).forEach(p => {
+    p.style.padding = '6px 8px';
+    p.style.fontSize = '11.5px';
+  });
+
+  const btnIcon = document.createElement('button');
+  btnIcon.id = 'btnFilterPeriodIcon';
+  btnIcon.type = 'button';
+  btnIcon.className = 'pill';
+  btnIcon.title = 'Filtrează după Zi, Lună sau An';
+  btnIcon.textContent = '📅';
+  btnIcon.style.cssText = 'padding:6px 9px;font-size:13px;background:#1e293b;border:1px solid #38bdf8;color:#38bdf8;border-radius:999px;cursor:pointer;flex-shrink:0;';
+
+  btnIcon.onclick = (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    let modal = document.getElementById('customPeriodModal');
+    let box = document.getElementById('customPeriodBox');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'customPeriodModal';
+      modal.className = 'mod';
+      modal.innerHTML = `<div class="mbox" id="customPeriodBox" style="max-width:380px;"></div>`;
+      modal.onclick = (ev) => { if (ev.target === modal) modal.style.display = 'none'; };
+      document.body.appendChild(modal);
+      box = document.getElementById('customPeriodBox');
+    }
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:16px;">📅 Filtrează Perioada</h3>
+        <button class="ibtn" onclick="document.getElementById('customPeriodModal').style.display='none'">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr;gap:8px;">
+        <button id="pickMenuDay" type="button" style="padding:12px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8;color:#fff;font-weight:700;font-size:14px;text-align:left;">📅 Alege Ziua exactă</button>
+        <button id="pickMenuMonth" type="button" style="padding:12px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8;color:#fff;font-weight:700;font-size:14px;text-align:left;">🗓 Alege Luna</button>
+        <button id="pickMenuYear" type="button" style="padding:12px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8;color:#fff;font-weight:700;font-size:14px;text-align:left;">📆 Alege Anul</button>
+        <button id="pickMenuReset" type="button" style="padding:10px;border-radius:10px;background:#334155;border:none;color:#e2e8f0;font-weight:600;font-size:13px;margin-top:4px;">↺ Resetează filtrul (Tot)</button>
+      </div>
+    `;
+    modal.style.display = 'block';
+
+    document.getElementById('pickMenuDay').onclick = () => {
+      const sD = document.getElementById('sD');
+      if (sD && sD.parentElement) sD.parentElement.click();
+    };
+    document.getElementById('pickMenuMonth').onclick = () => {
+      const sM = document.getElementById('sM');
+      if (sM && sM.parentElement) sM.parentElement.click();
+    };
+    document.getElementById('pickMenuYear').onclick = () => {
+      const sY = document.getElementById('sY');
+      if (sY && sY.parentElement) sY.parentElement.click();
+    };
+    document.getElementById('pickMenuReset').onclick = () => {
+      modal.style.display = 'none';
+      const firstPill = pillsRow.querySelector('.pill');
+      if (firstPill) firstPill.click();
+    };
+  };
+
+  pillsRow.appendChild(btnIcon);
+})();
   
 
 </script>
