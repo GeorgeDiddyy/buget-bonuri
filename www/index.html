@@ -1299,6 +1299,191 @@ if (activeUser === 'u2') loadUserWorkspace('u2'); else draw();
 
   pillsRow.appendChild(btnIcon);
 })();
+// ==================== PARTEA 5: CAUTARE IN ISTORIC + MOD "PE SAPTAMANI" ====================
+(function setupHistorySearchAndWeeks() {
+  const histBox = document.getElementById('histBox');
+  if (!histBox || !histBox.parentElement) return;
+  const modalBox = histBox.parentElement;
+
+  // 1. Adăugăm butonul "Pe Săpt." lângă "Pe Luni" și "Pe Ani"
+  const btnMonth = modalBox.querySelector('button[onclick*="month"]');
+  const btnYear = modalBox.querySelector('button[onclick*="year"]');
+  if (btnMonth && btnYear && btnMonth.parentElement && !document.getElementById('btnHistWeek')) {
+    const modeRow = btnMonth.parentElement;
+    modeRow.style.display = 'grid';
+    modeRow.style.gridTemplateColumns = '1fr 1fr 1fr';
+    modeRow.style.gap = '6px';
+
+    const btnWeek = document.createElement('button');
+    btnWeek.id = 'btnHistWeek';
+    btnWeek.type = 'button';
+    btnWeek.textContent = 'Pe Săpt.';
+    btnWeek.style.cssText = 'padding:9px 4px;border-radius:10px;font-weight:700;font-size:13px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;';
+
+    const syncModeBtns = (activeM) => {
+      [btnWeek, btnMonth, btnYear].forEach(b => {
+        b.style.background = '#1e293b';
+        b.style.color = '#cbd5e1';
+      });
+      const target = activeM === 'week' ? btnWeek : (activeM === 'year' ? btnYear : btnMonth);
+      target.style.background = '#0284c7';
+      target.style.color = '#fff';
+    };
+
+    btnWeek.onclick = () => {
+      histMode = 'week';
+      syncModeBtns('week');
+      renderHistory();
+    };
+    btnMonth.addEventListener('click', () => syncModeBtns('month'), true);
+    btnYear.addEventListener('click', () => syncModeBtns('year'), true);
+
+    modeRow.insertBefore(btnWeek, btnMonth);
+    syncModeBtns(histMode || 'month');
+  }
+
+  // 2. Adăugăm bara de căutare în Istoric chiar deasupra listei
+  if (!document.getElementById('histSearchWrap')) {
+    const sWrap = document.createElement('div');
+    sWrap.id = 'histSearchWrap';
+    sWrap.style.cssText = 'position:relative;margin-bottom:10px;';
+    sWrap.innerHTML = `
+      <input id="histSearchIn" type="text" placeholder="🔍 Caută în istoric (ex: electronice, Lidl, facturi)..." style="width:100%;padding:9px 34px 9px 11px;font-size:13px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8;color:#fff;">
+      <button id="btnClearHistSearch" type="button" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:#334155;color:#cbd5e1;border:none;border-radius:7px;padding:3px 8px;font-size:12px;cursor:pointer;">✕</button>
+    `;
+    histBox.parentNode.insertBefore(sWrap, histBox);
+
+    const hIn = document.getElementById('histSearchIn');
+    const hClr = document.getElementById('btnClearHistSearch');
+    hIn.oninput = () => renderHistory();
+    hClr.onclick = () => { hIn.value = ''; renderHistory(); };
+  }
+
+  // Funcție pentru cheia săptămânii (Luni - Duminică)
+  const getWeekRangeInfo = (dateObj) => {
+    const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    const day = d.getDay(); // 0 = Dum, 1 = Lun ... 6 = Sam
+    const diffToMon = (day === 0 ? -6 : 1 - day);
+    const mon = new Date(d);
+    mon.setDate(d.getDate() + diffToMon);
+    const sun = new Date(mon);
+    sun.setDate(mon.getDate() + 6);
+
+    const fmt = (dt) => `${String(dt.getDate()).padStart(2, '0')}.${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    const key = localDateStr(mon); // ex: 2026-12-28 (pentru sortare cronologică exactă)
+    const label = `${fmt(mon)} – ${fmt(sun)}.${sun.getFullYear()}`;
+    return { key, label };
+  };
+
+  // 3. Extindem renderHistory() cu filtrul de căutare și gruparea pe Săptămâni / Luni / Ani
+  window.renderHistory = function() {
+    const showExp = document.getElementById('chkExp').checked;
+    const showInc = document.getElementById('chkInc').checked;
+    const chkNetEl = document.getElementById('chkNet');
+    const showNet = chkNetEl ? chkNetEl.checked : true;
+    const qRaw = (document.getElementById('histSearchIn')?.value || '').trim().toLowerCase();
+    const box = document.getElementById('histBox');
+
+    if (!showExp && !showInc && !showNet) {
+      box.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:20px">Bifează cel puțin o opțiune.</div>';
+      return;
+    }
+
+    const RO_MONTHS = ['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+    const groups = {};
+    const weekLabels = {};
+    let totalFound = 0, grandExp = 0, grandInc = 0;
+
+    txs.forEach(t => {
+      if (qRaw) {
+        const hay = `${t.name || ''} ${t.cat || ''} ${t.store || ''}`.toLowerCase();
+        if (!hay.includes(qRaw)) return;
+      }
+
+      const dt = new Date(t.date);
+      const tLoc = localDateStr(dt);
+      let key = tLoc.slice(0, 7);
+      if (histMode === 'year') {
+        key = tLoc.slice(0, 4);
+      } else if (histMode === 'week') {
+        const wInfo = getWeekRangeInfo(dt);
+        key = wInfo.key;
+        weekLabels[key] = wInfo.label;
+      }
+
+      if (!groups[key]) groups[key] = { exp: 0, inc: 0, items: [] };
+      if (t.type === 'income') { groups[key].inc += t.amount; grandInc += t.amount; }
+      else { groups[key].exp += t.amount; grandExp += t.amount; }
+      groups[key].items.push(t);
+      totalFound++;
+    });
+
+    const keys = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+    if (!keys.length) {
+      box.innerHTML = `<div style="text-align:center;color:#64748b;padding:20px">${qRaw ? `Nicio înregistrare găsită pentru „${qRaw}”.` : 'Nicio înregistrare.'}</div>`;
+      return;
+    }
+
+    const summaryHeader = qRaw
+      ? `<div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;flex-wrap:wrap;gap:6px;">
+          <span>Total „<b style="color:#fff">${qRaw}</b>”: <b>${totalFound}</b></span>
+          <div style="display:flex;gap:8px;">
+            ${grandInc > 0 ? `<b style="color:#34d399">+${grandInc.toFixed(2)}</b>` : ''}
+            <b style="color:#f87171">Cheltuit: ${grandExp.toFixed(2)} LEI</b>
+          </div>
+        </div>`
+      : '';
+
+    box.innerHTML = summaryHeader + keys.map((k, idx) => {
+      const g = groups[k];
+      let title = k;
+      if (histMode === 'month') {
+        const [yy, mm] = k.split('-');
+        title = `${RO_MONTHS[parseInt(mm, 10) - 1] || mm} ${yy}`;
+      } else if (histMode === 'week') {
+        title = `Săpt. ${weekLabels[k] || k}`;
+      }
+
+      const netVal = g.inc - g.exp;
+      const sums = [];
+      if (showInc) sums.push(`<span style="color:#34d399;font-weight:700">+${g.inc.toFixed(2)}</span>`);
+      if (showExp) sums.push(`<span style="color:#f87171;font-weight:700">-${g.exp.toFixed(2)}</span>`);
+      if (showNet) {
+        const nCol = '#38bdf8';
+        sums.push(`<span style="color:${nCol};font-weight:800;background:#1e293b;padding:2px 6px;border-radius:6px;border:1px solid #334155">Net: ${netVal >= 0 ? '+' : ''}${netVal.toFixed(2)}</span>`);
+      }
+
+      const visibleItems = g.items.filter(t => showNet || (t.type === 'expense' && showExp) || (t.type === 'income' && showInc));
+      const catTotals = {};
+      g.items.filter(x => x.type === 'expense').forEach(x => {
+        const c = x.cat || guessCat(x.name);
+        catTotals[c] = (catTotals[c] || 0) + x.amount;
+      });
+      const catSummary = (showExp || showNet)
+        ? Object.entries(catTotals).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<span class="badge" style="margin:2px">${c}: ${v.toFixed(2)}</span>`).join('')
+        : '';
+
+      const itemsHtml = visibleItems.map(t => {
+        const dt = new Date(t.date), df = String(dt.getDate()).padStart(2, '0') + '.' + String(dt.getMonth() + 1).padStart(2, '0');
+        return `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1e293b;font-size:12px"><span>${df} • <b>${t.name}</b>${t.store ? ` <small style="color:#93c5fd">(${t.store})</small>` : ''}</span><b style="color:${t.type === 'income' ? '#34d399' : '#f87171'}">${t.type === 'income' ? '+' : '-'}${t.amount.toFixed(2)}</b></div>`;
+      }).join('');
+
+      // Când cauți un cuvânt, deschidem automat lunile/săptămânile ca să vezi produsele una sub alta!
+      const autoOpen = qRaw ? 'display:block;' : '';
+
+      return `<div class="per-card">
+        <div class="per-head" onclick="togglePerBody('pb_${idx}')" style="flex-wrap:wrap;gap:6px">
+          <div><b>${title}</b> <small style="color:#94a3b8">(${visibleItems.length})</small></div>
+          <div style="display:flex;gap:6px;align-items:center;font-size:12px;flex-wrap:wrap">${sums.join(' ')} <span style="color:#64748b">▼</span></div>
+        </div>
+        <div id="pb_${idx}" class="per-body" style="${autoOpen}">
+          ${catSummary ? `<div style="margin-bottom:8px">${catSummary}</div>` : ''}
+          <div style="max-height:240px;overflow-y:auto">${itemsHtml}</div>
+        </div>
+      </div>`;
+    }).join('');
+  };
+})();
   
 
 </script>
